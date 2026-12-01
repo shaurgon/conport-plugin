@@ -2,9 +2,9 @@
 
 This project has the ConPort Superpowers overlay switched on:
 `plugins.superpowers` is `true` in `.conport.json` (or in `.conport.local.json`,
-which can also turn it off) — or, while neither file sets that key, the old
-switch `conport.superpowers` in `.superpowers/config.json` is `true`. Where the
-plugin's session-start hook runs, it names the switch it found.
+which can also turn it off). The old switch `conport.superpowers` in
+`.superpowers/config.json` is no longer read. Where the plugin's session-start
+hook runs, it names the switch it found.
 
 **The user's preference for this project:** specs and plans live in ConPort,
 not in git. A spec is a ConPort document of type `spec`, a plan is a ConPort
@@ -33,6 +33,12 @@ creates).
    (`kind='task'`): there is no epic yet. When no such task exists, the design
    needs none — do not create one. Write the spec draft to
    `.superpowers/drafts/<date>-<topic>-design.md`.
+
+   The spec names no version number of a unit: it says which units the
+   release of this epic raises ("the release of this epic raises the CLI and
+   the plugin"). The release step picks the number, after the merge into the
+   main branch, by the release rules of the roadmap skill; several specs that
+   wait at once would otherwise each claim the same next number.
 2. **Spec review and gap hunt on the draft.** Both work on the draft file —
    nothing is uploaded yet — and they run one after the other, never at the
    same time. The spec reviewer goes first and looks for problems in what the
@@ -100,6 +106,13 @@ creates).
    review section carries none. `plan import` refuses, before writing
    anything, a section without the line, a root the project lacks and a root
    on the Final review.
+
+   The plan, like the spec, names no version number: a task that changes a
+   versioned unit says that the release of this epic raises it and writes its
+   changes under `## Unreleased` of the unit's changelog, and the release step
+   picks the number. A text the epic ships that runs a unit through a version
+   range writes the range of the next release counted from the version the
+   main branch has now; the release step brings it to the number it picks.
 
    The plan's last section is `### Task N: Final review`: the final whole-branch
    review and the last pass of `conport:sdd-gap-hunter` over the branch, and the

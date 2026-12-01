@@ -57,7 +57,8 @@ function findOldPlaces({ root, mainRoot, env }) {
 }
 
 // The line about old places, or null. Without .conport.json every old place
-// asks for the move; beside it only the personal places left behind are named.
+// asks for the move; beside it every place left but the variable in the
+// environment is named.
 function oldSettingsLine({ hasShared, places }) {
   if (!hasShared) {
     if (!places.length) return null;

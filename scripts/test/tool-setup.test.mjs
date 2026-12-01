@@ -30,8 +30,6 @@ const declined = (key) => `; if the user declines, set \`plugins.${key}\` to \`f
 const INSTALL_SP = '`/plugin install superpowers@claude-plugins-official`'
 const SP_INSTALL = `Superpowers is not installed: install it — ${INSTALL_SP}${declined('superpowers')}`
 const SP_INSTALL_ON = `Superpowers is not installed, while \`plugins.superpowers\` is \`true\`: install it — ${INSTALL_SP}`
-const SP_INSTALL_OLD = 'Superpowers is not installed, while `conport.superpowers` is `true` in .superpowers/config.json: ' +
-  `install it — ${INSTALL_SP}`
 // Turned on at the scope of the settings that turned it off: the command writes
 // that settings file, so the `false` that wins is the one it replaces. The
 // project's settings are the team's, so that scope says so and offers `local`.
@@ -275,11 +273,12 @@ test('Superpowers is off only when every install of it is turned off', () => {
 
 // --- the old flag, no project, no git ---------------------------------------
 
-test('the old overlay flag counts as a set key only when conport.superpowers is true or false', { skip: NO_SYMLINKED_GIT }, async () => {
+// The old flag is no longer read: whatever it holds, the key is absent.
+test('the old overlay flag in .superpowers/config.json does not stand in for plugins.superpowers', { skip: NO_SYMLINKED_GIT }, async () => {
   const cases = [
     // [the old file, the line with Superpowers installed, the line without]
-    [{ conport: { superpowers: true } }, null, SP_INSTALL_OLD],
-    [{ conport: { superpowers: false } }, null, null],
+    [{ conport: { superpowers: true } }, SP_SET, SP_INSTALL],
+    [{ conport: { superpowers: false } }, SP_SET, SP_INSTALL],
     [{}, SP_SET, SP_INSTALL],
     [{ conport: { superpowers: 'yes' } }, SP_SET, SP_INSTALL],
     [{ other: 1 }, SP_SET, SP_INSTALL],
@@ -337,9 +336,9 @@ const facts = (sp, cgInstalled, cgIndexed, off = null) => ({
   superpowersInstalled: sp, superpowersOff: off, codegraphInstalled: cgInstalled, codegraphIndexed: cgIndexed,
 })
 const OFF_PROJECT = { id: OFFICIAL, scope: 'project' }
-const ABSENT = { key: undefined, from: null }
-const ON = { key: true, from: 'settings' }
-const OFF = { key: false, from: 'settings' }
+const ABSENT = undefined
+const ON = true
+const OFF = false
 
 test('each tool gives the first step it misses, nothing when connected or declined', () => {
   // Key absent: install, turn on, then the index, then the key.
@@ -351,16 +350,13 @@ test('each tool gives the first step it misses, nothing when connected or declin
   assert.deepEqual(toolLines({ superpowers: ON, codegraph: true, facts: facts(false, false, false) }), [SP_INSTALL_ON, CG_INSTALL_ON])
   assert.deepEqual(toolLines({ superpowers: ON, codegraph: true, facts: facts(true, true, false, OFF_PROJECT) }), [SP_ENABLE_ON(OFFICIAL, 'project'), CG_INDEX_ON])
   assert.deepEqual(toolLines({ superpowers: ON, codegraph: true, facts: facts(true, true, true) }), [])
-  // A true of the old flag is named where it is.
-  assert.deepEqual(toolLines({ superpowers: { key: true, from: 'old' }, codegraph: false, facts: facts(false, false, false) }), [SP_INSTALL_OLD])
-  assert.deepEqual(toolLines({ superpowers: { key: true, from: 'old' }, codegraph: false, facts: facts(true, false, false) }), [])
   // Key false: nothing, whatever the machine holds.
   for (const f of [facts(false, false, false), facts(true, true, true), facts(true, true, true, OFF_PROJECT)]) {
     assert.deepEqual(toolLines({ superpowers: OFF, codegraph: false, facts: f }), [])
-    assert.deepEqual(toolLines({ superpowers: { key: false, from: 'old' }, codegraph: false, facts: f }), [])
   }
-  // No switch given at all is an absent key.
+  // A value that is not a boolean is an absent key.
   assert.deepEqual(toolLines({ superpowers: null, codegraph: false, facts: facts(false, false, false) }), [SP_INSTALL])
+  assert.deepEqual(toolLines({ superpowers: 'yes', codegraph: false, facts: facts(true, false, false) }), [SP_SET])
   // An id that is not a plain `name@marketplace` is not printed into a command.
   assert.deepEqual(toolLines({ superpowers: ON, codegraph: false, facts: facts(true, false, false, { id: 'superpowers@x`; rm -rf', scope: 'user' }) }),
     [SP_ENABLE_ON('superpowers', 'user')])
@@ -368,14 +364,14 @@ test('each tool gives the first step it misses, nothing when connected or declin
 
 test('every line of the tools opens with a head the skill quotes', () => {
   const all = new Set()
-  for (const superpowers of [ABSENT, ON, { key: true, from: 'old' }]) {
+  for (const superpowers of [ABSENT, ON]) {
     for (const codegraph of [undefined, true]) {
       for (const f of [facts(false, false, false), facts(true, true, false, OFF_PROJECT), facts(true, true, false), facts(true, true, true)]) {
         for (const line of toolLines({ superpowers, codegraph, facts: f })) all.add(line)
       }
     }
   }
-  assert.equal(all.size, 12)
+  assert.equal(all.size, 10)
   for (const line of all) assert.ok(TOOL_LINE_HEADS.some((head) => line.startsWith(head)), line)
 })
 

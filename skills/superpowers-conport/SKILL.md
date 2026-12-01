@@ -2,7 +2,7 @@
 name: superpowers-conport
 description: "Use when superpowers brainstorming/writing-plans produced a design.md + plan.md and the work needs to land in ConPort as a spec doc + epic + tasks. Use when such a plan has been executed and the final whole-branch review is clean, and the work is about to be declared finished — finish mode audits the plan's epic and prints a release-readiness verdict. Idempotent via inline HTML-comment anchors written back into the source files."
 metadata:
-  version: 27.4.0
+  version: 28.0.0
 ---
 
 # superpowers-conport — Bridge
@@ -49,14 +49,10 @@ it before anything else, in either mode. The overlay is on when `plugins.superpo
 `true` in the project's settings, read as the conport skill says: `.conport.json` at the root
 of the current worktree (`git rev-parse --show-toplevel`; outside git, the current directory),
 with `.conport.local.json` over it — that one from the root of the current worktree, else from
-the root of the main worktree (the parent of `git rev-parse --git-common-dir`). When neither
-file sets `plugins.superpowers` — an unreadable `.conport.json` or `.conport.local.json` sets
-none — the old switch is read: `.superpowers/config.json` holding
-`{"conport": {"superpowers": true}}`, first in the root of the current worktree, then in the
-root of the main worktree — a file in the current worktree decides alone, the main worktree's
-is read only when the current worktree has none. Anything else — `false`, no switch in any of
-these files, another value, unreadable JSON in `.superpowers/config.json` — means the overlay
-is off, silently — and with
+the root of the main worktree (the parent of `git rev-parse --git-common-dir`). The old switch
+in `.superpowers/config.json` is no longer read. Anything else — `false`, no
+`plugins.superpowers` in either file, another value, an unreadable `.conport.json` or
+`.conport.local.json` — means the overlay is off, silently — and with
 the overlay off every
 section of this skill applies exactly as written, untouched by this one, with one
 exception: `finish` picks its route by the input file whatever the switch says (below). The
@@ -153,6 +149,17 @@ is the audit of `## Mode: finish` unchanged.
   its answer.
 - On the pulled route (see `## Overlay mode`), with the overlay on or off, `<spec_path>` is
   not used.
+
+## Version numbers in the spec and the plan
+
+A spec and a plan say which units the release of this epic raises ("the release of this epic
+raises the CLI and the plugin"); each names no version number of a unit. The release step
+picks the number, after the merge into the main branch, by the release rules of the
+**conport-roadmap** skill: specs written side by side do not know which of them ships first,
+and each would claim the same next number. Before step 2 of `import`, read both files for a
+version a unit is to ship as; when one names it, tell the user in one line which lines do,
+and with their consent rewrite each as "the release of this epic raises <unit>" before the
+import.
 
 ## Flow
 

@@ -91,7 +91,8 @@ The name is never taken from anywhere else. If no file names the project, ask
 the user which project it is — do not make a name up — write `.conport.json`
 with it and offer the user a commit. A repository that still keeps its
 ConPort settings in the old places (`env.CONPORT_PROJECT_NAME` in
-`.claude/settings.local.json`, `.superpowers/config.json`) moves them by
+`.claude/settings.local.json`, `.superpowers/config.json`; the last is no
+longer read) moves them by
 <https://conport.app/docs/projects/project-settings.md>.
 
 ---

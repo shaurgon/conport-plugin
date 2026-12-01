@@ -2,7 +2,7 @@
 name: conport-roadmap
 description: "Use when about to take a task into work, file an epic or a task, move a task between epics, call a task waiting, close an epic or a milestone, talk about a release, a version bump or a deploy, and before every report to the user with open tasks. The ConPort roadmap rules — milestones, the release point, the make-up of epics, work after a release, waiting on someone else's work. Requires the conport skill for base tool discipline."
 metadata:
-  version: 27.4.0
+  version: 28.0.0
 ---
 
 # ConPort Roadmap
@@ -150,9 +150,19 @@ which release.
   after every epic of the release milestone has merged — that bump is the
   freeze. Which units carry a version and how each is bumped follows the
   project's own rules (its instructions and memory).
-- A release milestone closes only after the actual release, with the version
-  in the resolution (`update_milestone` with `status='DONE'` and
-  `resolution`). "Every epic is closed" is not yet a release.
+- A spec and a plan say which units the release of the epic raises — "the
+  release of this epic raises the CLI and the plugin" — and a spec or a plan
+  names no version number. The release step picks the number of every unit,
+  after the merge into the main branch, from the versions the main branch has
+  then: specs written side by side do not know which of them ships first, and
+  each would claim the same next number. A text an epic ships that runs a unit
+  through a version range (`<package>@^X.Y.Z`) writes the range of the next
+  release counted from the version the main branch has now; the release step
+  brings it to the number it picks.
+- A release milestone closes only after the actual release, with the released
+  version of every unit it raised in the resolution (`update_milestone` with
+  `status='DONE'` and `resolution`). "Every epic is closed" is not yet a
+  release.
 - A server refusal `milestone_not_ready` or `epic_not_ready` is a
   prescription: close what it lists. Never cancel a milestone or an epic to get
   around it.
@@ -205,6 +215,7 @@ are *Work of a team* of the conport skill's backlog discipline reference.
 | "This acceptance is only possible after the deploy, let it hang in the epic for now" | The epic cannot close before the release, the release cannot happen before the epic closes. Move it out now. |
 | "I'll move the whole epic to the milestone after the release" | Its done tasks are the content of the release. Split it. |
 | "No code tails left, I'll remind the user about the bump" | The release milestone still has open children — say nothing about the bump and work. |
+| "The spec says the CLI ships as 0.14.0, so the epic sets that" | The number is not the spec's: the release step picks it after the merge into the main branch, from the versions there. The spec says only which units the release raises. |
 | "I'll do this task after the bump command" | Read its acceptance: most likely its branch or edit can be prepared now. |
 | "It waits for the sync to finish" | Not checked. `get_task`, the dependencies, the counterpart task. |
 | "I found that the number the user named does not fit" | Carry it out as written; the user already rejected that point or will decide it. |

@@ -16,11 +16,10 @@ export const START_CONTEXT_BUDGET = 1800
 
 const SOURCES = {
   settings: '`plugins.superpowers` is `true` in .conport.json or .conport.local.json',
-  old: '`conport.superpowers` is `true` in .superpowers/config.json, an old place of the switch',
 }
 
-// The notice for a switch in the settings files (`settings`) or in the old place (`old`).
-export function overlayNotice(from, rules = RULES) {
+// The notice for the switch in the settings files (`settings`, its one source).
+export function overlayNotice(from = 'settings', rules = RULES) {
   return [
     `ConPort Superpowers overlay: on (${SOURCES[from]}).`,
     "The user's preference for this project: specs and plans live in ConPort, not in git. " +

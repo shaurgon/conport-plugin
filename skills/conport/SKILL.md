@@ -2,7 +2,7 @@
 name: conport
 description: "Use when managing project context - task planning, progress tracking, documentation, searching project information. Must run init at session start."
 metadata:
-  version: 27.4.0
+  version: 28.0.0
 ---
 
 # ConPort — Project Management System
@@ -139,7 +139,8 @@ yourself before `init`:
    `project_name`, `plugins.superpowers`, `plugins.codegraph` and `roots` are
    read; `arch`, `units` and `root` are read from `.conport.json` only. No ConPort component
    acts on `units`; a project's own release tools may read it.
-6. **Old places.** Look at the root for `env.CONPORT_PROJECT_NAME` in
+6. **Old places.** The overlay flag is no longer read; every old place only
+   sends you to the document. Look at the root for `env.CONPORT_PROJECT_NAME` in
    `.claude/settings.local.json` or `.claude/settings.json` and the key
    `conport` in `.superpowers/config.json` (also at the root of the main
    worktree). Without `.conport.json` and with any of them or with
@@ -602,9 +603,8 @@ project turns it on.
   (install it, or turn the overlay on). The switch is a rule of the
   project for the whole team; the personal file can turn it off for one user.
   The old switch, `.superpowers/config.json` holding
-  `{ "conport": { "superpowers": true } }` at the root of the current worktree
-  (else of the main worktree), is read only while neither file sets `plugins.superpowers`;
-  it is one of the old places of step 1.
+  `{ "conport": { "superpowers": true } }`, is no longer read; it is one of the
+  old places of step 1.
 - **Turning it on takes two writes, each only with the user's consent:** set
   `"plugins": { "superpowers": true }` in `.conport.json` at the root of the
   project, and add one line to the project's instructions (`CLAUDE.md` or

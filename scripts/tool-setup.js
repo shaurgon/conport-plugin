@@ -28,11 +28,8 @@ const TOOL_LINE_HEADS = [
   '`plugins.codegraph` is not set while the codegraph index is built',
 ];
 
-// The `true` a line names, by where it came from.
-const KEY_TRUE = {
-  settings: (key) => `\`plugins.${key}\` is \`true\``,
-  old: () => '`conport.superpowers` is `true` in .superpowers/config.json',
-};
+// The `true` a line names.
+const keyTrue = (key) => `\`plugins.${key}\` is \`true\``;
 
 // The clause that tells the agent where a refusal goes: a refusal of one
 // person (or of one throwaway working tree) belongs in the personal file.
@@ -73,20 +70,19 @@ function toolLine({ key, keyTrue }, steps, setLine) {
 }
 
 // The lines the session start says about the tools, one per tool that is not
-// connected. `superpowers` is {key, from}: the value of `plugins.superpowers`
-// (`from` 'settings') or of the old flag `conport.superpowers` (`from` 'old'),
-// key undefined when neither sets it; `codegraph` the value of
-// `plugins.codegraph`. `facts` is what `toolFacts` read.
+// connected. `superpowers` and `codegraph` are the values of
+// `plugins.superpowers` and `plugins.codegraph` (anything but a boolean is an
+// absent key). `facts` is what `toolFacts` read.
 function toolLines({ superpowers, codegraph, facts }) {
-  const sp = superpowers && typeof superpowers.key === 'boolean' ? superpowers : { key: undefined, from: null };
+  const keyOf = (value) => (typeof value === 'boolean' ? value : undefined);
   const off = facts.superpowersOff;
   const enable = off ? enableAction(PLAIN_ID.test(off.id) ? off.id : 'superpowers', off.scope) : '';
   return [
-    toolLine({ key: sp.key, keyTrue: KEY_TRUE[sp.from === 'old' ? 'old' : 'settings']('superpowers') }, [
+    toolLine({ key: keyOf(superpowers), keyTrue: keyTrue('superpowers') }, [
       { done: facts.superpowersInstalled, ...step(TOOL_LINE_HEADS[0], `install it — ${INSTALL_SUPERPOWERS}`, 'superpowers') },
       { done: !off, ...step(TOOL_LINE_HEADS[1], enable, 'superpowers') },
     ], `${TOOL_LINE_HEADS[2]}: turn the ConPort overlay on as the conport skill says (Superpowers overlay)${declined('superpowers')}`),
-    toolLine({ key: typeof codegraph === 'boolean' ? codegraph : undefined, keyTrue: KEY_TRUE.settings('codegraph') }, [
+    toolLine({ key: keyOf(codegraph), keyTrue: keyTrue('codegraph') }, [
       { done: facts.codegraphInstalled, ...step(TOOL_LINE_HEADS[3], `install it — ${INSTALL_CODEGRAPH}`, 'codegraph') },
       { done: facts.codegraphIndexed, ...step(TOOL_LINE_HEADS[4], `build it — ${BUILD_INDEX}`, 'codegraph') },
     ], `${TOOL_LINE_HEADS[5]}: set it to \`true\` in .conport.json${declined('codegraph')}`),

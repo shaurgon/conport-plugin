@@ -42,8 +42,8 @@ Without a project the hooks stay silent and the skill stops at session start
 and asks for `project_name` — the name is never taken from anywhere else. A
 repository that still keeps the project in `env.CONPORT_PROJECT_NAME` of
 `.claude/settings.local.json`, or the overlay switch in
-`.superpowers/config.json`, gets a line at session start that names those old
-places; move them by
+`.superpowers/config.json` (no longer read), gets a line at session start that
+names those old places; move them by
 <https://conport.app/docs/projects/project-settings.md>.
 
 ## 2. Add the marketplace and install
@@ -95,9 +95,7 @@ Ask Claude in the session:
 `create_project` only on your word — which this request gives it.
 
 Expected: a JSON response with `project` (the project's handle), `summary`, `instructions`, and
-(if it's a known project) `recent_decisions`. If you get
-`Missing session ID` once right after install, just reconnect `/mcp` — that is
-expected for a fresh HTTP transport.
+(if it's a known project) `recent_decisions`.
 
 ## Superpowers overlay (optional)
 
@@ -120,18 +118,18 @@ Specs and plans of this project live in ConPort — follow the ConPort Superpowe
 ```
 
 The switch is the team's, committed with the file; one person can turn it off
-with `"plugins": { "superpowers": false }` in `.conport.local.json`. While
-neither file sets `plugins.superpowers`, the old switch
-`.superpowers/config.json` holding `{"conport": {"superpowers": true}}` is still
-read. From the next session on, the session-start hook tells Claude the overlay
-is on and names the file of its rules, which Claude reads; Claude prints
-`[CONPORT] Superpowers overlay: on`; the command check reads the settings of the
-folder of each commit and refuses one that adds a new file under
-`docs/superpowers/specs/` or `docs/superpowers/plans/`. The rules call the `conport` CLI (`documents get`, `plan import`, `plan pull`,
-`superpowers migrate`), which takes the project from `.conport.json` from 0.11
-on — `npx -y conport@^0.17.0` — so Node.js and network access are needed. The
-CLI does not see the plugin's `api_key`: put `CONPORT_API_KEY` in the
-environment or the key alone in `~/.config/conport/conport.key`. See the
+with `"plugins": { "superpowers": false }` in `.conport.local.json`. The old
+switch `.superpowers/config.json` is no longer read. From the next session on,
+the session-start hook tells Claude the overlay is on and names the file of its
+rules, which Claude reads; Claude prints `[CONPORT] Superpowers overlay: on`;
+the command check reads the settings of the folder of each commit and refuses
+one that adds a new file under `docs/superpowers/specs/` or
+`docs/superpowers/plans/`. The rules call the `conport` CLI (`documents get`,
+`plan import`, `plan pull`, `superpowers migrate`), which takes the project from
+`.conport.json` from 0.11 on — `npx -y conport@^0.17.0` — so Node.js and network
+access are needed. The CLI does not see the plugin's `api_key`: put
+`CONPORT_API_KEY` in the environment or the key alone in
+`~/.config/conport/conport.key`. See the
 [README](../../README.md#superpowers-overlay). To turn the overlay off, set
 `plugins.superpowers` to `false`.
 
@@ -144,8 +142,9 @@ claude plugins update conport-plugin
 ```
 
 This refreshes everything — SKILL.md, hooks, MCP server config — atomically.
-After the update, `/mcp reconnect conport` to pick up any new tools the
-server exposes.
+The server lets a client keep its tool list for up to 10 minutes: a new tool,
+or a profile widened on the same key, shows within 10 minutes; reconnect
+(`/mcp reconnect conport`) after that if it does not.
 
 If you missed an update, the server will tell you on the next session
 start: a line like

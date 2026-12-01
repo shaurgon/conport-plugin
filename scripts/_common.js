@@ -281,12 +281,10 @@ function mainWorktreeRoot(dir) {
   return common ? path.dirname(path.resolve(dir, common)) : null;
 }
 
-const OVERLAY_CONFIG = path.join('.superpowers', 'config.json');
-
 // Whether the Superpowers overlay is switched on for `dir`: plugins.superpowers
-// of its settings (.conport.local.json over .conport.json), and without that
-// key the old flag (`overlayFromSettings`). Never throws, except for a root
-// inside CONPORT_SETTINGS_FORBID_ROOT.
+// of its settings (.conport.local.json over .conport.json), by
+// `overlayFromSettings`. Never throws, except for a root inside
+// CONPORT_SETTINGS_FORBID_ROOT.
 function overlayEnabled(dir) {
   let result;
   try {
@@ -300,52 +298,14 @@ function overlayEnabled(dir) {
 
 // The overlay switch from settings already worked out for `dir`
 // ({root, mainRoot, settings}) and where it stands: {on, from}, `from` being
-// the tag 'settings' when plugins.superpowers is set and 'old' when the old
-// flag decided — a tag, never a path, so no separator of the OS reaches a text. Without the key the old flag decides — `.superpowers/config.json`
-// holding {"conport": {"superpowers": true}}, looked up in the root of the
-// current worktree, then in the root of the main one (`.superpowers/` is
-// usually ignored, so a linked worktree has no copy of its own); outside git
-// the root is the folder itself. The first file found decides. When git failed
-// there is no root and nothing is read: off. A missing file, any other value
-// or unreadable JSON is off. Never throws.
+// the tag 'settings' when plugins.superpowers is set — a tag, never a path, so
+// no separator of the OS reaches a text. Without the key the overlay is off:
+// the old flag in `.superpowers/config.json` is no longer read, only named by
+// the line about old places. Never throws.
 function overlaySwitch(result) {
   const flag = result && result.settings && result.settings.plugins && result.settings.plugins.superpowers;
   if (typeof flag === 'boolean') return { on: flag, from: 'settings' };
-  const off = { on: false, from: null };
-  try {
-    const config = oldOverlayConfig(result);
-    if (config === null) return off;
-    return { on: Boolean(config && config.conport && config.conport.superpowers === true), from: 'old' };
-  } catch (_) {
-    return off;
-  }
-}
-
-// The parsed old overlay config of the settings worked out for a folder: the
-// file in the root of the current worktree, else in the root of the main one;
-// null when there is no root or no file. Throws when the file found cannot be
-// read or is not JSON.
-function oldOverlayConfig(result) {
-  const root = result && result.root;
-  if (!root) return null;
-  let raw = readOverlayConfig(root);
-  const main = result && result.mainRoot;
-  // Asked only when the current worktree has no file of its own.
-  if (raw === null && main && main !== root) raw = readOverlayConfig(main);
-  return raw === null ? null : JSON.parse(raw);
-}
-
-// The old flag as a value the user set: `conport.superpowers` of the old
-// overlay config when it is true or false, else undefined — a file without
-// that key, an unreadable one or none at all sets nothing. Never throws.
-function oldOverlayFlag(result) {
-  try {
-    const config = oldOverlayConfig(result);
-    const value = config && config.conport && config.conport.superpowers;
-    return typeof value === 'boolean' ? value : undefined;
-  } catch (_) {
-    return undefined;
-  }
+  return { on: false, from: null };
 }
 
 // Whether the overlay is on, by `overlaySwitch`.
@@ -357,7 +317,6 @@ function overlayFromSettings(result) {
 // `overlaySwitch` gives.
 const OVERLAY_SOURCES = {
   settings: '`plugins.superpowers` is `true` in .conport.json or .conport.local.json',
-  old: '`conport.superpowers` is `true` in .superpowers/config.json, an old place of the switch',
 };
 
 // The notice the session start gives the agent when the overlay is on: the
@@ -406,18 +365,6 @@ function startContext({ project = null, root = null, lines = [], notice = null }
   return compose([...head, moreLinesLine(lines.length)]);
 }
 
-// The overlay config text under `root`, or null when there is no file there.
-// A file that exists but cannot be read (EACCES, a directory) still decides:
-// the error propagates and overlayEnabled answers off.
-function readOverlayConfig(root) {
-  try {
-    return fs.readFileSync(path.join(root, OVERLAY_CONFIG), 'utf8');
-  } catch (err) {
-    if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) return null;
-    throw err;
-  }
-}
-
 function readStdin() {
   return new Promise((resolve) => {
     let raw = '';
@@ -433,6 +380,6 @@ module.exports = {
   RETIRED_PROJECT_ID, retiredProjectIdNotice,
   projectRoute, denyListPath, authHeader, request, readStdin, sessionEpicsPath, loadSessionEpics,
   epicTailsCachePath, dropEpicTailsCaches, fingerprintChanged, gitIn, worktreeRoot, mainWorktreeRoot,
-  overlayEnabled, overlayFromSettings, overlaySwitch, oldOverlayFlag, OVERLAY_SOURCES, overlayNoticeText,
+  overlayEnabled, overlayFromSettings, overlaySwitch, OVERLAY_SOURCES, overlayNoticeText,
   START_CONTEXT_BUDGET, startContext,
 };

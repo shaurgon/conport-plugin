@@ -34,8 +34,9 @@ personal override from `.conport.local.json` beside it (kept out of git; a
 linked worktree without one reads the main worktree's). `CONPORT_PROJECT_NAME`
 of Cursor's environment is read only when no file names the project. A
 repository that still keeps its ConPort settings in the old places
-(`CONPORT_PROJECT_NAME` in the environment, `.superpowers/config.json`) moves
-them by <https://conport.app/docs/projects/project-settings.md>.
+(`CONPORT_PROJECT_NAME` in the environment, `.superpowers/config.json`; the
+last is no longer read) moves them by
+<https://conport.app/docs/projects/project-settings.md>.
 
 ## 1. MCP server
 
@@ -105,16 +106,15 @@ chat — the skill should be offered as a slash completion.
 
 If the project works with the Superpowers skills, specs and plans can live in
 ConPort instead of `docs/superpowers/`. Turn it on with
-`"plugins": { "superpowers": true }` in `.conport.json`; while neither
-`.conport.json` nor `.conport.local.json` sets `plugins.superpowers`, the old
-switch `.superpowers/config.json` holding `{"conport": {"superpowers": true}}`
-is still read. Cursor has no session-start hook: the agent gets the overlay
-rules from the **Superpowers overlay** block of the `conport` skill. There is no
-commit guard either, so nothing refuses a commit of a new file under
-`docs/superpowers/` — the rules alone keep specs and plans out of git. The rules
-call the `conport` CLI, which takes the project from `.conport.json` from 0.11
-on (`npx -y conport@^0.17.0`) and needs `CONPORT_API_KEY` in the environment or
-the key alone in `~/.config/conport/conport.key`. See the
+`"plugins": { "superpowers": true }` in `.conport.json`; the old switch
+`.superpowers/config.json` is no longer read. Cursor has no session-start hook:
+the agent gets the overlay rules from the **Superpowers overlay** block of the
+`conport` skill. There is no commit guard either, so nothing refuses a commit of
+a new file under `docs/superpowers/` — the rules alone keep specs and plans out
+of git. The rules call the `conport` CLI, which takes the project from
+`.conport.json` from 0.11 on (`npx -y conport@^0.17.0`) and needs
+`CONPORT_API_KEY` in the environment or the key alone in
+`~/.config/conport/conport.key`. See the
 [README](../../README.md#superpowers-overlay).
 
 ## Updating

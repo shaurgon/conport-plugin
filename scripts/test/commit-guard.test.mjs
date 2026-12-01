@@ -26,7 +26,7 @@ const LOGGING_GIT = !WINDOWS
 // shell rules, where `\` escapes, and quotes a refusal path that holds one —
 // so a Windows path is single-quoted, a POSIX temp path stays as it is.
 const word = (p) => (WINDOWS ? `'${p}'` : p)
-const ON = { conport: { superpowers: true } }
+const ON = { plugins: { superpowers: true } }
 const SPECS = 'docs/superpowers/specs'
 const PLANS = 'docs/superpowers/plans'
 
@@ -111,8 +111,10 @@ const initRepo = (dir) => {
   return dir
 }
 
+// The switch in the personal settings file: a linked worktree without one of
+// its own reads the main worktree's.
 function overlayOn(root) {
-  put(root, '.superpowers/config.json', JSON.stringify(ON))
+  put(root, '.conport.local.json', JSON.stringify(ON))
 }
 
 // A temp directory with a repository at `<tmp>/repo`; the git calls the hook
@@ -351,7 +353,7 @@ describe('commit guard', { concurrency: true }, () => {
     assertAllowed(await runHook(tmp, { command: 'git commit -m x', cwd: repo }))
   }))
 
-  test('a linked worktree without its own switch is checked by the main worktree switch', () => withRepo(async ({ tmp, repo }) => {
+  test('a linked worktree without its own settings is checked by the switch of the main worktree', () => withRepo(async ({ tmp, repo }) => {
     overlayOn(repo)
     const wt = join(tmp, 'linked')
     git(tmp, repo, 'worktree', 'add', '-q', '-b', 'linked', wt)
@@ -377,8 +379,10 @@ describe('commit guard', { concurrency: true }, () => {
   test('with the overlay off a new spec passes and git status is never asked', () => withRepo(async ({ tmp, repo, log }) => {
     put(repo, `${SPECS}/new.md`)
     git(tmp, repo, 'add', `${SPECS}/new.md`)
-    for (const config of [undefined, { conport: { superpowers: false } }, '{broken']) {
-      if (config !== undefined) put(repo, '.superpowers/config.json', typeof config === 'string' ? config : JSON.stringify(config))
+    // The old switch in .superpowers/config.json is no longer read.
+    put(repo, '.superpowers/config.json', JSON.stringify({ conport: { superpowers: true } }))
+    for (const config of [undefined, { plugins: { superpowers: false } }, '{broken']) {
+      if (config !== undefined) put(repo, '.conport.json', typeof config === 'string' ? config : JSON.stringify(config))
       assertAllowed(await runHook(tmp, { command: 'git add . && git commit -m x', cwd: repo }))
     }
     if (LOGGING_GIT) assert.deepEqual(statusCalls(log), [])

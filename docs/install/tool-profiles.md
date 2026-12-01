@@ -145,7 +145,10 @@ connections — https://docs.claude.com/en/docs/claude-code/mcp. Named
 skill calls them by.
 
 To widen the list later, add groups to the address
-(`?profile=core,gaps,arch`) and reconnect.
+(`?profile=core,gaps,arch`). The server lets a client keep its tool list for
+up to 10 minutes: a new tool, or a profile widened on the same key, shows
+within 10 minutes; reconnect (`/mcp reconnect conport`) after that if it does
+not.
 
 ## What the agent is told
 

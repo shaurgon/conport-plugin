@@ -240,8 +240,9 @@ test('the overlay switch is plugins.superpowers', () => {
   const overlay = flat(between(SKILL, '**Superpowers overlay.** In a project that works with the Superpowers skills', '- **SDD'))
   assert.match(overlay, /\*\*The switch\*\* is `plugins\.superpowers`/)
   assert.match(overlay, /`\.conport\.local\.json`/)
-  // The old switch is read only while `.conport.json` does not set the key.
-  assert.match(overlay, /only while neither file sets `plugins\.superpowers`/)
+  // The old switch is no longer read: it is only an old place of step 1.
+  assert.match(overlay, /The old switch, `\.superpowers\/config\.json`[^;]*, is no longer read; it is one of the old places of step 1/)
+  assert.doesNotMatch(overlay, /only while neither file sets `plugins\.superpowers`/)
   assert.doesNotMatch(overlay, /write that file at the root of the main worktree/)
   const rules = read('references/superpowers-overlay.md')
   const head = flat(rules.split('\n\n').slice(0, 2).join(' '))
@@ -304,9 +305,9 @@ test('the changelog names the roots', () => {
   assert.doesNotMatch(entry, /\b(task|decision|doc|progress)-\d+\b/)
 })
 
-// The entry is the section that links the move document, under whatever heading the release gave it.
+// The entry is the section that sends to the move document, under whatever heading the release gave it.
 test('the changelog names the settings move in the release that ships it', () => {
-  const entry = flat(sectionWith(read('CHANGELOG.md'), MOVE_DOC))
+  const entry = flat(sectionWith(read('CHANGELOG.md'), 'give a line at the session start that sends the agent to the move document'))
   for (const needle of [
     '`.conport.json`',
     '`.conport.local.json`',
@@ -320,6 +321,18 @@ test('the changelog names the settings move in the release that ships it', () =>
     'session',
   ]) {
     assert.ok(entry.includes(needle), `the settings entry of the changelog does not name ${needle}`)
+  }
+  assert.doesNotMatch(entry, /\b(task|decision|doc|progress)-\d+\b/)
+})
+
+// The old switch is no longer read: the entry is breaking and says what to do
+// before updating, under whatever heading the release gives it.
+test('the changelog names the end of the old overlay switch as breaking', () => {
+  const entry = flat(sectionWith(read('CHANGELOG.md'), '**Breaking: the old overlay switch is no longer read.**'))
+  for (const needle of [
+    '`.superpowers/config.json`', '`plugins.superpowers`', '"Move settings to .conport.json"', '"Remove the old places"', MOVE_DOC,
+  ]) {
+    assert.ok(entry.includes(needle), `the entry of the old overlay switch does not name ${needle}`)
   }
   assert.doesNotMatch(entry, /\b(task|decision|doc|progress)-\d+\b/)
 })

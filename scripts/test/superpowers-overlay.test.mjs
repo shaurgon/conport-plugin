@@ -1,10 +1,10 @@
 // The Superpowers overlay switch and the SessionStart notice that names its rules.
-// Without plugins.superpowers in .conport.json, overlayEnabled() reads the old
-// flag in `.superpowers/config.json` in the current worktree root, then in the
-// main worktree root, and outside git in the directory itself; the
-// SessionStart hook adds a short notice naming the rules file to
-// additionalContext when the overlay is on, whether or not a ConPort project is
-// configured. Every git repository
+// overlayEnabled() reads plugins.superpowers of the project settings
+// (.conport.json, .conport.local.json over it, the personal file of the main
+// worktree when the current one has none); the old flag in
+// `.superpowers/config.json` is no longer read. The SessionStart hook adds a
+// short notice naming the rules file to additionalContext when the overlay is
+// on, whether or not a ConPort project is configured. Every git repository
 // is built under the OS temp dir, outside this repository.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -29,7 +29,8 @@ const {
   START_CONTEXT_BUDGET: HOOK_BUDGET, startContext,
 } = require(join(SCRIPTS, '_common.js'))
 
-const ON = { conport: { superpowers: true } }
+const ON = { plugins: { superpowers: true } }
+const OLD_ON = { conport: { superpowers: true } }
 
 // An environment free of git and ConPort variables a calling hook may have
 // exported, with this repository forbidden as a settings root, so every git
@@ -56,7 +57,19 @@ function git(dir, ...args) {
   }
 }
 
-function writeConfig(root, value) {
+// The project settings file `name` at `root`.
+function writeSettings(root, value, name = '.conport.json') {
+  writeFileSync(join(root, name), typeof value === 'string' ? value : JSON.stringify(value))
+}
+
+// The personal settings file at `root`, ignored by git there.
+function writeLocal(root, value) {
+  writeFileSync(join(root, '.gitignore'), '.conport.local.json\n')
+  writeSettings(root, value, '.conport.local.json')
+}
+
+// The old switch, which no release reads any more.
+function writeOldSwitch(root, value) {
   mkdirSync(join(root, '.superpowers'), { recursive: true })
   writeFileSync(join(root, '.superpowers', 'config.json'),
     typeof value === 'string' ? value : JSON.stringify(value))
@@ -101,66 +114,55 @@ test('worktreeRoot is null outside git and for a missing directory', () => {
   }
 })
 
-test('the overlay is on when the worktree root holds the switch, also seen from a subdirectory', () => withRepo(({ main }) => {
+test('the overlay is on when .conport.json at the worktree root sets it, also seen from a subdirectory', () => withRepo(({ main }) => {
   assert.equal(overlayEnabled(main), false)
-  writeConfig(main, ON)
+  writeSettings(main, ON)
   mkdirSync(join(main, 'backend'))
   assert.equal(overlayEnabled(main), true)
   assert.equal(overlayEnabled(join(main, 'backend')), true)
 }))
 
-test('a linked worktree without its own switch reads the one in the main worktree', () => withRepo(({ tmp, main }) => {
+test('a linked worktree without a personal file of its own reads the one of the main worktree', () => withRepo(({ tmp, main }) => {
   const wt = addWorktree(main, tmp)
   assert.equal(overlayEnabled(wt), false)
-  writeConfig(main, ON)
+  writeLocal(main, ON)
   assert.equal(overlayEnabled(wt), true)
-}))
-
-test('a switch in the linked worktree itself is read first, before the main one', () => withRepo(({ tmp, main }) => {
-  const wt = addWorktree(main, tmp)
-  writeConfig(main, ON)
-  writeConfig(wt, { conport: { superpowers: false } })
-  assert.equal(overlayEnabled(wt), false)
-  writeConfig(main, { conport: { superpowers: false } })
-  writeConfig(wt, ON)
-  assert.equal(overlayEnabled(wt), true)
-}))
-
-test('an unreadable switch in the linked worktree keeps the overlay off even with the main one on', () => withRepo(({ tmp, main }) => {
-  const wt = addWorktree(main, tmp)
-  writeConfig(main, ON)
-  writeConfig(wt, '{"conport": {"superpowers": true')
+  // A personal file in the linked worktree itself is read first.
+  writeLocal(wt, { plugins: { superpowers: false } })
   assert.equal(overlayEnabled(wt), false)
 }))
 
-test('a config path in the linked worktree that cannot be read as a file keeps the overlay off', () => withRepo(({ tmp, main }) => {
+test('the old switch in .superpowers/config.json is not read, in the worktree or in the main one', () => withRepo(({ tmp, main }) => {
   const wt = addWorktree(main, tmp)
-  writeConfig(main, ON)
-  mkdirSync(join(wt, '.superpowers', 'config.json'), { recursive: true })
+  writeOldSwitch(main, OLD_ON)
+  writeOldSwitch(wt, OLD_ON)
+  assert.equal(overlayEnabled(main), false)
   assert.equal(overlayEnabled(wt), false)
+  // Beside a .conport.json without the key too.
+  writeSettings(main, { project_name: 'prk7m2qx9d' })
+  assert.equal(overlayEnabled(main), false)
+  assert.deepEqual(overlaySwitch({ root: main, mainRoot: null, settings: { plugins: {} } }), { on: false, from: null })
 }))
 
 test('any value other than literal true leaves the overlay off', () => withRepo(({ main }) => {
   for (const value of [
-    { conport: { superpowers: 'yes' } },
-    { conport: { superpowers: 1 } },
-    { conport: { superpowers: false } },
-    { conport: true },
-    { conport: null },
+    { plugins: { superpowers: 'yes' } },
+    { plugins: { superpowers: 1 } },
+    { plugins: { superpowers: false } },
+    { plugins: { superpowers: null } },
+    { plugins: true },
     { superpowers: true },
-    null,
-    [],
-    'true',
+    OLD_ON,
   ]) {
-    writeConfig(main, JSON.stringify(value))
+    writeSettings(main, value)
     assert.equal(overlayEnabled(main), false, JSON.stringify(value))
   }
 }))
 
-test('an unreadable config leaves the overlay off without throwing', () => withRepo(({ main }) => {
-  writeConfig(main, '{"conport": {"superpowers": true')
+test('a broken settings file leaves the overlay off without throwing', () => withRepo(({ main }) => {
+  writeSettings(main, '{"plugins": {"superpowers": true')
   assert.equal(overlayEnabled(main), false)
-  writeConfig(main, '')
+  writeSettings(main, '')
   assert.equal(overlayEnabled(main), false)
 }))
 
@@ -190,7 +192,7 @@ const NO_SHELL_STAND_IN = process.platform === 'win32' &&
 test('the main worktree is found from a relative common dir, without --path-format', { skip: NO_SHELL_STAND_IN }, () => withRepo(({ tmp, main }) => {
   mkdirSync(join(main, 'sub'))
   const wt = addWorktree(main, tmp)
-  writeConfig(main, ON)
+  writeLocal(main, ON)
   withOldGit(() => {
     // From a subdirectory of the main worktree git names the common dir `../.git`.
     assert.equal(git(join(main, 'sub'), 'rev-parse', '--git-common-dir').trim(), join('..', '.git'))
@@ -205,7 +207,7 @@ test('outside git only the directory itself is read', () => {
   try {
     const child = join(tmp, 'child')
     mkdirSync(child)
-    writeConfig(tmp, ON)
+    writeSettings(tmp, ON)
     assert.equal(overlayEnabled(tmp), true)
     assert.equal(overlayEnabled(child), false)
     assert.equal(overlayEnabled(join(tmp, 'absent')), false)
@@ -247,12 +249,12 @@ const rulesText = () => readFileSync(RULES, 'utf8')
 const MOVE_LINE = 'ConPort settings are in the old places (conport in .superpowers/config.json): ' +
   'move them to .conport.json — https://conport.app/docs/projects/project-settings.md'
 
-// The overlay notice closes the agent's context, after the line that asks to
-// move the old flag to .conport.json, and names the old flag as its source.
+// The overlay notice is the agent's whole context and names the settings files
+// as its source.
 function assertInjected(out) {
   const parsed = JSON.parse(out)
   assert.equal(parsed.hookSpecificOutput.hookEventName, 'SessionStart')
-  assert.equal(parsed.hookSpecificOutput.additionalContext, `${MOVE_LINE}\n\n${overlayNotice('old')}`)
+  assert.equal(parsed.hookSpecificOutput.additionalContext, overlayNotice())
 }
 
 const injectsNoRules = (out) => !out || !(JSON.parse(out).hookSpecificOutput?.additionalContext ?? '').includes('ConPort Superpowers overlay: on')
@@ -522,14 +524,14 @@ test('the bridge reads Root and the contract lists the roots', () => {
 })
 
 test('with the overlay on and no project configured, the hook names the rules from the stdin cwd', () => withRepo(async ({ tmp, main }) => {
-  writeConfig(main, ON)
+  writeSettings(main, ON)
   const { code, out } = await runSessionStart({ stdin: JSON.stringify({ cwd: main }), cwd: tmp })
   assert.equal(code, 0)
   assertInjected(out)
 }))
 
 test('without a cwd in stdin the hook reads the overlay from its working directory', () => withRepo(async ({ main }) => {
-  writeConfig(main, ON)
+  writeSettings(main, ON)
   for (const stdin of ['', 'not json', '{"session_id":"s1"}', 'null']) {
     const { code, out } = await runSessionStart({ stdin, cwd: main })
     assert.equal(code, 0, stdin)
@@ -537,25 +539,31 @@ test('without a cwd in stdin the hook reads the overlay from its working directo
   }
 }))
 
-test('a linked worktree session gets the rules from the main worktree switch', () => withRepo(async ({ tmp, main }) => {
+test('a linked worktree session gets the rules from the personal file of the main worktree', () => withRepo(async ({ tmp, main }) => {
   const wt = addWorktree(main, tmp)
-  writeConfig(main, ON)
+  writeLocal(main, ON)
   const { code, out } = await runSessionStart({ stdin: JSON.stringify({ cwd: wt }), cwd: tmp })
   assert.equal(code, 0)
   assertInjected(out)
 }))
 
 test('with the overlay off the hook says nothing of the overlay', () => withRepo(async ({ tmp, main }) => {
-  for (const config of [undefined, '{broken', { conport: { superpowers: 'yes' } }]) {
-    if (config !== undefined) writeConfig(main, config)
-    const { code, out } = await runSessionStart({ stdin: JSON.stringify({ cwd: main }), cwd: tmp })
-    assert.equal(code, 0)
-    // No flag, or one that cannot be read, is no old place: nothing at all is said.
-    if (typeof config !== 'object') assert.equal(out, '')
-    else assert.deepEqual(JSON.parse(out), {
-      systemMessage: MOVE_LINE, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: MOVE_LINE },
-    })
-  }
+  const run = () => runSessionStart({ stdin: JSON.stringify({ cwd: main }), cwd: tmp })
+  let res = await run()
+  assert.equal(res.code, 0)
+  assert.equal(res.out, '')
+  writeSettings(main, { plugins: { superpowers: false } })
+  res = await run()
+  assert.equal(res.code, 0)
+  assert.equal(res.out, '')
+  rmSync(join(main, '.conport.json'))
+  // The old switch on is only an old place: the line asks to move it, the overlay stays off.
+  writeOldSwitch(main, OLD_ON)
+  res = await run()
+  assert.equal(res.code, 0)
+  assert.deepEqual(JSON.parse(res.out), {
+    systemMessage: MOVE_LINE, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: MOVE_LINE },
+  })
 }))
 
 test('the deny-list fetch runs as before, with the overlay on and off', () => withRepo(async ({ tmp, main }) => {
@@ -571,10 +579,10 @@ test('the deny-list fetch runs as before, with the overlay on and off', () => wi
     assert.equal(readFileSync(join(dataDir, 'deny-list_prk7m2qx9d.json'), 'utf8'), '{"deny":[]}')
 
     rmSync(dataDir, { recursive: true, force: true })
-    writeConfig(main, ON)
+    writeSettings(main, ON)
     res = await runSessionStart({ stdin: JSON.stringify({ cwd: main }), cwd: tmp, env })
     assert.equal(res.code, 0)
-    assert.ok(JSON.parse(res.out).hookSpecificOutput.additionalContext.endsWith(`\n\n${overlayNotice('old')}`))
+    assert.ok(JSON.parse(res.out).hookSpecificOutput.additionalContext.endsWith(`\n\n${overlayNotice()}`))
     assert.equal(api.requests.length, 2)
     assert.ok(existsSync(join(dataDir, 'deny-list_prk7m2qx9d.json')))
   } finally {
@@ -586,7 +594,7 @@ test('the deny-list fetch runs as before, with the overlay on and off', () => wi
 // the user at the start of a session only, while the overlay rules reach the
 // agent on every source — a compacted session needs them again.
 test('with the overlay on, the line goes to the user at startup and the rules to the agent', () => withRepo(async ({ tmp, main }) => {
-  writeConfig(main, ON)
+  writeSettings(main, ON)
   const line = 'CONPORT_PROJECT_ID is no longer read — set project_name in .conport.json to the project\'s handle or name'
   const run = source => runSessionStart({
     stdin: JSON.stringify({ cwd: main, source }), cwd: tmp, env: { CONPORT_PROJECT_ID: '42' },
@@ -594,7 +602,7 @@ test('with the overlay on, the line goes to the user at startup and the rules to
   const started = await run('startup')
   assert.equal(started.code, 0)
   const parsed = JSON.parse(started.out)
-  assert.equal(parsed.systemMessage, `${line}\n${MOVE_LINE}`)
+  assert.equal(parsed.systemMessage, line)
   assertInjected(started.out)
 
   for (const source of ['resume', 'clear', 'compact']) {
@@ -606,7 +614,9 @@ test('with the overlay on, the line goes to the user at startup and the rules to
 }))
 
 test('a missing rules file leaves the rules out and the session starting', () => withRepo(async ({ tmp, main }) => {
-  writeConfig(main, ON)
+  writeSettings(main, ON)
+  // A line of the settings, so the hook has something to say without the rules.
+  writeOldSwitch(main, OLD_ON)
   // The hook copied without the skill directory next to it.
   const scripts = join(tmp, 'plugin', 'scripts')
   mkdirSync(scripts, { recursive: true })
@@ -615,16 +625,19 @@ test('a missing rules file leaves the rules out and the session starting', () =>
   }
   const { code, out } = await runSessionStart({ stdin: JSON.stringify({ cwd: main }), cwd: tmp, scripts })
   assert.equal(code, 0)
-  assert.equal(JSON.parse(out).hookSpecificOutput.additionalContext, MOVE_LINE)
+  assert.equal(JSON.parse(out).hookSpecificOutput.additionalContext,
+    'Old ConPort settings left (conport in .superpowers/config.json): remove them — ' +
+    'https://conport.app/docs/projects/project-settings.md')
 }))
 
 // Claude Code shows the agent the first 2 KB of a hook's context and saves the
 // rest to a file the agent is not shown: the rules would never reach it. The
 // start context carries the notice, which names the rules file, and not the
-// rules; with the project line, a settings line and the move line it still
-// fits the budget.
+// rules; with the project line, the settings lines and the leftover line it
+// still fits the budget.
 test('the start context with the overlay on fits what Claude Code shows the agent', () => withRepo(async ({ tmp, main }) => {
-  writeConfig(main, ON)
+  writeSettings(main, ON)
+  writeOldSwitch(main, OLD_ON)
   writeFileSync(join(main, '.conport.local.json'), '{"project_name": "prk7m2qx9d", "units": []}')
   const { code, out } = await runSessionStart({
     stdin: JSON.stringify({ cwd: main }), cwd: tmp, env: { CONPORT_PROJECT_NAME: 'prk7m2qx9d' },
@@ -634,8 +647,8 @@ test('the start context with the overlay on fits what Claude Code shows the agen
   const lines = context.split('\n')
   assert.match(lines[0], /^ConPort project: prk7m2qx9d \(from \.conport\.local\.json\)$/)
   assert.ok(lines.includes('units is read from .conport.json only'), context)
-  assert.ok(lines.some((l) => l.startsWith('ConPort settings are in the old places (')), context)
-  assert.ok(context.endsWith(`\n\n${overlayNotice('old')}`), context)
+  assert.ok(lines.some((l) => l.startsWith('Old ConPort settings left (')), context)
+  assert.ok(context.endsWith(`\n\n${overlayNotice()}`), context)
   assert.ok(!context.includes(rulesText()), 'the rules stay in their file')
   const bytes = Buffer.byteLength(context, 'utf8')
   assert.ok(bytes <= START_CONTEXT_BUDGET, `the start context is ${bytes} bytes, over ${START_CONTEXT_BUDGET}`)
@@ -645,7 +658,7 @@ test('the start context with the overlay on fits what Claude Code shows the agen
 // The notice sends the agent to a file it can read: the rules, with every
 // step the flow had when the hook carried them.
 test('the notice names the rules file the plugin ships', () => {
-  const named = overlayNotice('old').match(/read the whole file `([^`]+)` before/)
+  const named = overlayNotice().match(/read the whole file `([^`]+)` before/)
   assert.ok(named, 'the notice names no file')
   assert.equal(named[1], RULES)
   assert.ok(existsSync(named[1]))
@@ -658,25 +671,23 @@ test('the notice names the rules file the plugin ships', () => {
 test('the overlay switch names its source by a tag, so no path of the OS reaches the notice', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'conport-overlay-tag-'))
   try {
-    writeConfig(tmp, ON)
-    const old = overlaySwitch({ root: tmp, mainRoot: null, settings: { plugins: {} } })
-    assert.deepEqual(old, { on: true, from: 'old' })
+    writeOldSwitch(tmp, OLD_ON)
     assert.deepEqual(overlaySwitch({ root: tmp, mainRoot: null, settings: { plugins: { superpowers: true } } }),
       { on: true, from: 'settings' })
+    assert.deepEqual(overlaySwitch({ root: tmp, mainRoot: null, settings: { plugins: { superpowers: false } } }),
+      { on: false, from: 'settings' })
+    assert.deepEqual(overlaySwitch({ root: tmp, mainRoot: null, settings: { plugins: {} } }), { on: false, from: null })
     assert.deepEqual(overlaySwitch({ root: join(tmp, 'absent'), mainRoot: null, settings: {} }), { on: false, from: null })
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
-  assert.deepEqual(Object.keys(OVERLAY_SOURCES).sort(), ['old', 'settings'])
+  assert.deepEqual(Object.keys(OVERLAY_SOURCES), ['settings'])
   // A Windows path of the rules file goes into the notice as it is, in backticks.
   const rules = win32.join('C:\\Users\\some one', '.claude', 'plugins', 'conport', 'skills', 'conport', 'references', 'superpowers-overlay.md')
-  for (const from of ['old', 'settings']) {
-    const notice = overlayNoticeText(from, rules)
-    assert.equal(notice, overlayNotice(from, rules))
-    assert.doesNotMatch(notice, /undefined/)
-    assert.ok(notice.includes(`read the whole file \`${rules}\` before`), notice)
-  }
-  assert.match(overlayNoticeText('old', rules), /in \.superpowers\/config\.json, an old place/)
+  const notice = overlayNoticeText('settings', rules)
+  assert.equal(notice, overlayNotice('settings', rules))
+  assert.doesNotMatch(notice, /undefined|\.superpowers\/config\.json/)
+  assert.ok(notice.includes(`read the whole file \`${rules}\` before`), notice)
 })
 
 // The budget is the hook's: the notice and the project line stay whole, and
@@ -684,7 +695,7 @@ test('the overlay switch names its source by a tag, so no path of the OS reaches
 test('the start context keeps the project line and the notice whole and counts the lines past the budget', () => {
   assert.equal(HOOK_BUDGET, START_CONTEXT_BUDGET)
   const project = 'ConPort project: prk7m2qx9d (from .conport.json)'
-  const notice = overlayNotice('old')
+  const notice = overlayNotice()
   const lines = Array.from({ length: 12 }, (_, i) => `.conport.json: setting ${i} must be true or false — fix it`)
   const whole = `${project}\n${lines.join('\n')}\n\n${notice}`
   const bytes = Buffer.byteLength(whole)
@@ -738,13 +749,12 @@ test('startContext keeps the root line whole', () => {
 // user is shown every line.
 test('a pile of settings lines does not push the overlay notice past the budget', () => withRepo(async ({ tmp, main }) => {
   const key = 'cport_live_' + 'x'.repeat(40)
-  writeConfig(main, ON)
   writeFileSync(join(main, '.conport.json'), JSON.stringify({
     project_name: 'prk7m2qx9d', api_key: key, plugins: { superpowers: 'yes', codegraph: 1 },
     arch: { ignore: 5, git: 'x' }, units: {},
   }))
   writeFileSync(join(main, '.conport.local.json'), JSON.stringify({
-    project_name: 'some-long-project-name-of-a-team', api_key: key, plugins: { codegraph: 'y' }, arch: {}, units: [],
+    project_name: 'some-long-project-name-of-a-team', api_key: key, plugins: { superpowers: true, codegraph: 'y' }, arch: {}, units: [],
   }))
   mkdirSync(join(main, '.claude'))
   writeFileSync(join(main, '.claude', 'settings.local.json'), '{"env": {"CONPORT_PROJECT_NAME": "another-project-name"}}')
@@ -757,7 +767,7 @@ test('a pile of settings lines does not push the overlay notice past the budget'
   const context = parsed.hookSpecificOutput.additionalContext
   const user = parsed.systemMessage.split('\n')
   assert.ok(Buffer.byteLength(context) <= START_CONTEXT_BUDGET, `${Buffer.byteLength(context)} bytes`)
-  assert.ok(context.endsWith(`\n\n${overlayNotice('old')}`), context)
+  assert.ok(context.endsWith(`\n\n${overlayNotice()}`), context)
   assert.ok(!context.includes(key) && !parsed.systemMessage.includes(key))
   const shown = context.split('\n\n')[0].split('\n')
   assert.equal(shown[0], 'ConPort project: some-long-project-name-of-a-team (from .conport.local.json)')
@@ -767,6 +777,6 @@ test('a pile of settings lines does not push the overlay notice past the budget'
   assert.deepEqual(shown.slice(0, -1), user.slice(0, shown.length - 1))
   assert.equal(user.length, shown.length - 1 + Number(more[1]))
   // Without the budget the same lines would push the notice past what Claude Code shows.
-  assert.ok(Buffer.byteLength(`${user.join('\n')}\n\n${overlayNotice('old')}`) > START_CONTEXT_BUDGET)
+  assert.ok(Buffer.byteLength(`${user.join('\n')}\n\n${overlayNotice()}`) > START_CONTEXT_BUDGET)
 }))
 

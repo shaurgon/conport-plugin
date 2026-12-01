@@ -14,7 +14,7 @@ const os = require('os');
 const path = require('path');
 const {
   CONPORT_URL, parseProject, sessionSettings, retiredProjectIdNotice, denyListPath, authHeader,
-  request, readStdin, overlaySwitch, oldOverlayFlag, overlayNoticeText, startContext,
+  request, readStdin, overlaySwitch, overlayNoticeText, startContext,
 } = require('./_common.js');
 const { projectLine, rootLine } = require('./project-config.js');
 const { findOldPlaces, oldSettingsLine } = require('./old-settings.js');
@@ -62,15 +62,12 @@ function oldPlacesLine(settings) {
 // for a session with a ConPort project: without one the plugin has nothing to
 // connect them to. (When git does not answer, no file is read and no project
 // is named, so there is always a root here.) `plugins.superpowers` is the
-// Superpowers key; without it the old flag is, when it is true or false.
+// Superpowers key; the old flag in `.superpowers/config.json` is not read.
 function toolSetupLines(settings) {
   if (!settings.project) return [];
   const plugins = (settings.settings && settings.settings.plugins) || {};
-  const superpowers = typeof plugins.superpowers === 'boolean'
-    ? { key: plugins.superpowers, from: 'settings' }
-    : { key: oldOverlayFlag(settings), from: 'old' };
   const facts = toolFacts({ root: settings.root, mainRoot: settings.mainRoot, env: process.env, home: os.homedir() });
-  return toolLines({ superpowers, codegraph: plugins.codegraph, facts });
+  return toolLines({ superpowers: plugins.superpowers, codegraph: plugins.codegraph, facts });
 }
 
 // What the session start says about its settings: the project and its

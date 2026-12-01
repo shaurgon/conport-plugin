@@ -273,25 +273,24 @@ test('the overlay follows plugins.superpowers and the local file can turn it off
   assert.ok(!(told(await start(ctx, dir)).agent || '').includes('Superpowers overlay'))
 }))
 
-test('the overlay falls back to .superpowers/config.json', () => withSession(async (ctx) => {
+// The old switch is no longer read: it only gives the line about old places.
+test('the overlay is not read from .superpowers/config.json', () => withSession(async (ctx) => {
   const main = repo({ '.superpowers/config.json': '{"conport": {"superpowers": true}}', 'README.md': 'x\n' })
   git(main, 'add', 'README.md')
   git(main, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init')
-  // Without .conport.json the notice names the old place, never .conport.json.
-  const agent = told(await start(ctx, main)).agent
-  assert.ok(agent.endsWith(`\n\n${overlayNotice('old')}`), agent.slice(0, 300))
-  assert.doesNotMatch(overlayNotice('old'), /\.conport\.json/)
+  const move = `ConPort settings are in the old places (conport in .superpowers/config.json): move them to .conport.json — ${MOVE_DOC}`
+  assert.deepEqual(told(await start(ctx, main)), { user: move, agent: move })
 
-  // A linked worktree reads the old place of the main worktree.
+  // Nor in a linked worktree from the main worktree.
   const wt = join(isolatedDir(), 'linked')
   git(main, 'worktree', 'add', '-q', '-b', 'linked', wt)
-  assert.ok(told(await start(ctx, wt, { session: 's2' })).agent.endsWith(overlayNotice('old')))
+  assert.deepEqual(told(await start(ctx, wt, { session: 's2' })), { user: move, agent: move })
 
-  // With .conport.json and no plugins.superpowers the old place still decides.
+  // Nor beside a .conport.json without plugins.superpowers: the flag is a leftover.
   put(wt, '.conport.json', '{"project_name": "prk7m2qx9d"}')
-  assert.ok(told(await start(ctx, wt, { session: 's3' })).agent.endsWith(overlayNotice('old')))
-  put(main, '.superpowers/config.json', { conport: { superpowers: false } })
-  assert.ok(!told(await start(ctx, wt, { session: 's4' })).agent.includes('Superpowers overlay'))
+  const left = 'ConPort project: prk7m2qx9d (from .conport.json)\n' +
+    `Old ConPort settings left (conport in .superpowers/config.json): remove them — ${MOVE_DOC}`
+  assert.deepEqual(told(await start(ctx, wt, { session: 's3' })), { user: left, agent: left })
 }))
 
 test("the commit guard reads the settings of the command's folder", () => withSession(async (ctx) => {
@@ -345,7 +344,7 @@ test('old places without .conport.json give the move line', () => withSession(as
   assert.equal(oldSettingsLine({ hasShared: false, places: [] }), null)
 }))
 
-test('old personal places beside .conport.json give the leftover line', () => withSession(async (ctx) => {
+test('old places but the variable in the environment, beside .conport.json, give the leftover line', () => withSession(async (ctx) => {
   const dir = repo({
     '.conport.json': '{"project_name": "prk7m2qx9d"}',
     '.claude/settings.local.json': '{"env": {"CONPORT_PROJECT_NAME": "prk7m2qx9d"}}',

@@ -80,6 +80,28 @@ test('the install pages name .conport.json', () => {
   }
 })
 
+// The old switch is no longer read: a paragraph that names it says so, and none
+// says it is read again.
+function readsOldSwitch(paragraph) {
+  const flat = paragraph.replace(/\s+/g, ' ')
+  return flat.includes('.superpowers/config.json') &&
+    (!/no longer read/.test(flat) || /still read|read only while|is read again|falls back/.test(flat))
+}
+
+test('no shipped text reads the overlay switch from .superpowers/config.json', () => {
+  // The rule itself: an old place that is said to be read is caught, however it is called.
+  assert.ok(readsOldSwitch('The old place `.superpowers/config.json` is still read.'))
+  assert.ok(readsOldSwitch('`.superpowers/config.json` is no longer read; the old place is still read\nwhile no key is set.'))
+  assert.ok(!readsOldSwitch('The old switch `.superpowers/config.json` is no longer read.'))
+  const hits = []
+  for (const name of SHIPPED) {
+    for (const paragraph of text(name).split(/\n\s*\n/)) {
+      if (readsOldSwitch(paragraph)) hits.push(`${name}: ${paragraph.trim().slice(0, 120)}`)
+    }
+  }
+  assert.deepEqual(hits, [])
+})
+
 test('no install page sets the project in settings.local.json', () => {
   const hits = []
   for (const name of [...INSTALL_PAGES, 'docs/use-cases/claude-ai-advisor-mode.md']) {

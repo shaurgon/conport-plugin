@@ -75,7 +75,8 @@ project and its source, `ConPort project: <project> (from .conport.json)`.
 `CONPORT_PROJECT_NAME` of the environment is read only when no file names the
 project; in `~/.config/conport/.env` it is never read. Settings still in the
 old places (`env.CONPORT_PROJECT_NAME` in `.claude/settings.local.json`,
-`.superpowers/config.json`) are named by a line at session start; move them by
+`.superpowers/config.json`, which is no longer read) are named by a line at
+session start; move them by
 <https://conport.app/docs/projects/project-settings.md>.
 
 `CONPORT_PROJECT_ID` is no longer read. While it is set, every session starts
@@ -93,9 +94,8 @@ on with `plugins.superpowers` in `.conport.json`:
 { "plugins": { "superpowers": true } }
 ```
 
-`.conport.local.json` can turn it off for one person. While neither file sets
-`plugins.superpowers`, the old switch `.superpowers/config.json` holding
-`{"conport": {"superpowers": true}}` is still read. Add one line
+`.conport.local.json` can turn it off for one person. The old switch
+`.superpowers/config.json` is no longer read. Add one line
 to the project's instructions (`CLAUDE.md` or `AGENTS.md`):
 `Specs and plans of this project live in ConPort — follow the ConPort Superpowers overlay`.
 The rules are [skills/conport/references/superpowers-overlay.md](./skills/conport/references/superpowers-overlay.md);

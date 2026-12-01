@@ -1,5 +1,44 @@
 # conport changelog
 
+## 28.0.0
+
+**Breaking: the old overlay switch is no longer read.** The Superpowers
+overlay is on only when `plugins.superpowers` is `true` in `.conport.json` or
+`.conport.local.json`: the old switch `conport.superpowers` in
+`.superpowers/config.json` no longer turns it on — not for the session-start
+notice, not for the commit guard — and no longer stands in for
+`plugins.superpowers` in the session-start line about Superpowers. The file
+stays an old place of the session-start line: without `.conport.json` it asks
+for the move, beside it it is named by
+`Old ConPort settings left (<list>): remove them — https://conport.app/docs/projects/project-settings.md`.
+Before updating, a project that still turns the overlay on by the old switch
+sets `plugins.superpowers` in `.conport.json` — by the section "Move settings
+to .conport.json" of <https://conport.app/docs/projects/project-settings.md>
+when it has no `.conport.json` yet, by the section "Remove the old places" when
+it has one; otherwise the overlay is off from the next session.
+`CONPORT_PROJECT_NAME` stays a source of the project. Step 1 of the skill, its
+overlay block and rules, the `superpowers-conport` bridge and the install pages
+say so.
+
+**A spec and a plan name no version number.** The section *Release* of the
+roadmap skill, steps 1 and 5 of the Superpowers overlay and the bridge
+`superpowers-conport` now say it: a spec or a plan names no version number of
+a unit; it says which units the release of this epic raises. The release step
+picks the number after the merge into the main branch, from the versions the
+main branch has then, and the released version of every unit goes into the
+resolution of the release milestone. A version range in a text the epic ships
+is the range of the next release counted from the main branch as it is now,
+and the release step brings it to the number it picks. Specs that waited side
+by side each claimed the same next number.
+
+**The MCP server speaks protocol revision 2026-07-28 and lets clients keep its
+tool list for 10 minutes.** A client of that revision may keep the tool list,
+for its own key, for up to 10 minutes: a new tool, or a profile widened on the
+same key, shows within 10 minutes. The install pages for Claude Code and for
+tool profiles say so, and to reconnect (`/mcp reconnect conport`) only when a
+tool has not shown after that. The note on `Missing session ID` right after
+install is gone from the Claude Code install page.
+
 ## 27.4.0
 
 **A root rebinds its repository.** A root bound to the wrong repository —
