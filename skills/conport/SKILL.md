@@ -2,7 +2,7 @@
 name: conport
 description: "Use when managing project context - task planning, progress tracking, documentation, searching project information. Must run init at session start."
 metadata:
-  version: 28.0.0
+  version: 28.0.1
 ---
 
 # ConPort — Project Management System
@@ -1002,7 +1002,12 @@ case ignored; aliases count in the same check. An anchor is a `kind` — `path`
 (a file or a directory from the repository root, no line number), `symbol`,
 `command`, `route` or `table` — and a `value`; an entity without anchors is
 planned. A `path` or `symbol` anchor may carry `root`: the root of the project
-it lies in (*Roots* below); a `command`, `route` or `table` has none. `technologies` is a list of names, `properties` are name–value pairs
+it lies in (*Roots* below); a `command`, `route` or `table` has none. A
+table is anchored as `table:<name>` (`{"kind": "table", "value": "<name>"}`),
+never by the `path` of the migration that created it: migrations stay for
+ever, so the file would outlive the table. The anchor check leaves a `table`
+anchor unchecked — it names the table and is not checked — so an entity whose
+only anchor is a `table` stays declared. `technologies` is a list of names, `properties` are name–value pairs
 for modes, `constraints` are the text of a rule, a threshold or a schedule
 with the block that states it.
 
@@ -1804,7 +1809,7 @@ one. When `total` is above five, `arch_status` lists them all.
 | `anchor_missing` | The latest anchor check did not find an anchor | Correct the anchor in the portion that claims it and submit that portion again. |
 | `check_stale` | The model has anchors and the latest anchor check is older than the latest portion with anchors, or there was none; or the model has `code` portions and no check from main or master has sent its git facts; or the latest check with git facts is older than 7 days and a portion was submitted or a task closed after it. A check that sent no facts by choice (`--no-git`, `arch.git: false`) or for want of a main branch (`no_main_branch`) counts as a check with facts and clears it too. When the latest check with git facts came from a shallow clone — it sent none and the earlier facts are dropped — the debt comes whatever its age, with the action: Run `git fetch --unshallow`, then `npx -y conport@^0.17.0 arch check` in the repository root on main or master. | Run `npx -y conport@^0.17.0 arch check` in the repository root on main or master. |
 | `area_uncovered` | A hot directory of a unit that no active entity is anchored at or above, or inside within the same unit; `area` gives its unit, path, commits, share, index nodes and `unit_entity_id`. No pattern of `arch.ignore` reaches the root, so the debt of the root `.` has the action: Describe it in the portion of the root unit with an anchor path on a directory or file of that unit, outside every nested unit. | Describe it in the portion of its unit with an anchor path, or add the path to arch.ignore in .conport.json. |
-| `removed_but_present` | A removed entity whose anchor the latest anchor check found | Delete the code the anchors of the removed entity point to, then run `npx -y conport@^0.17.0 arch check`. |
+| `removed_but_present` | A removed entity whose anchor the latest anchor check found. The check sees only that a file exists, so a found `path` anchor counts only when no active entity holds the same anchor (in the same root); a `symbol` and the other kinds count as found | Delete the code of the removed entity at the anchors found; replace an anchor that names a file kept for other reasons, such as an applied migration, with an anchor that names the entity itself (table:<name> for a table) in every portion that claims it, and submit those portions again; then run `npx -y conport@^0.17.0 arch check`. |
 | `part_without_owner` | An active component, interface, data or setting that no active entity contains by an active relation. `detail` says where the composition draws it: nowhere when nothing contains it (its neighbours then count its relations), at the top level marked owner removed when its owner is removed, still inside its owner when only the `contains` was taken back; and how many relations it has. At most 12 are listed, the part with the most relations first; the last one counts the rest | Claim the relation `contains` to it from the entity that holds it, or claim it `removed` if it is gone, in the portion of a living source that names it, then submit that portion. |
 | `step_without_relation` | A step of a sequence scenario joins two entities the model does not relate; `detail` gives the step numbers | Add the missing relation to the portion or correct the step. |
 | `scenario_participant_gone` | An entity a scenario names is removed or replaced at the document source position (current state for code), or the scenario an action runs was deleted | Correct the invalid participant at the document source position (current state for code), or the deleted scenario link, and resubmit; preserve valid earlier history. |

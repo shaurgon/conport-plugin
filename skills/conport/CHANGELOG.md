@@ -1,5 +1,20 @@
 # conport changelog
 
+## 28.0.1
+
+**`removed_but_present` no longer counts a shared or migration file.** The
+anchor check sees only that a file exists, so a found `path` anchor of a
+removed entity now counts only when no active entity holds the same anchor (in
+the same root); a `symbol` and the other kinds count as before. The action of
+the debt covers the case the rule cannot see: the code of the removed entity at
+the anchors found is deleted, and an anchor that names a file kept for other
+reasons, such as an applied migration, is replaced with an anchor that names
+the entity itself (`table:<name>` for a table) in every portion that claims
+it, and those portions are submitted again; then the check runs. The skill, its
+references and the live docs say that a table is anchored as `table:<name>`,
+never by the path of the migration that created it, and that a `table` anchor
+is not checked: an entity whose only anchor is one stays declared.
+
 ## 28.0.0
 
 **Breaking: the old overlay switch is no longer read.** The Superpowers

@@ -115,10 +115,15 @@ the inferred one.
 - scenarios the code itself records (the part *Scenarios* of the skill), with
   an anchor.
 
-**Anchors.** Every entity of the skeleton carries a `path` or `symbol`
-anchor, or it stays declared after the anchor check: a table — `table` and the
-`path` of the migration that created it; a setting — the `symbol` of its
-settings field or the `path` of the file that reads it. In a project of
+**Anchors.** Every entity of the skeleton carries an anchor. The anchor check
+checks only `path` and `symbol` anchors: an entity is built once it finds
+one, and stays declared without one. A table is anchored as `table:<name>`,
+never by the `path` of the migration that created it (migrations stay for
+ever, so a dropped table anchored at one would stay found and owe
+`removed_but_present` with nothing to delete). A `table` anchor names the
+table and is not checked: a table anchored by it alone stays declared. A
+setting is anchored by the `symbol` of its settings field or the `path` of the
+file that reads it. In a project of
 several roots an anchor of a `code:` portion takes the root of its source; a
 `path` or `symbol` anchor of a document portion (step 3) names it in `root`,
 or the portion is refused `anchor_root_missing`.

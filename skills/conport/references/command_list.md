@@ -1837,7 +1837,8 @@ mcp__conport__arch_submit({
 An entity: `name`, `type` (required for a new one), `action` (introduced \|
 changed \| removed \| replaced \| mentioned), `block` (a block ULID of the
 document) or `anchors` (`kind` path \| symbol \| command \| route \| table and
-`value`; a path from the repository root, without a line number), `note`, and
+`value`; a path from the repository root, without a line number; a table is
+`table` and its name, never the path of the migration that created it), `note`, and
 optionally `description`, `aliases`, `technologies`, `properties` (`name`,
 `value`), `constraints` (`text`, `block`), `renamed_from`, `replaced_by` (with
 `replaced` only) and `decisions` (decision numbers). A relation: `type`,
