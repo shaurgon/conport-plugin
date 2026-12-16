@@ -7,7 +7,7 @@
     {
       "name": "conport",
       "source": "./",
-      "version": "28.0.2",
+      "version": "28.0.3",
       "description": "ConPort — project context for Claude Code.",
       "keywords": ["conport", "context", "memory", "mcp", "agents"]
     }

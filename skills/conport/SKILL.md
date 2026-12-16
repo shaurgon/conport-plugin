@@ -2,7 +2,7 @@
 name: conport
 description: "Use when managing project context - task planning, progress tracking, documentation, searching project information. Must run init at session start."
 metadata:
-  version: 28.0.2
+  version: 28.0.3
 ---
 
 # ConPort — Project Management System

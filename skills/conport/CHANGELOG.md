@@ -1,5 +1,9 @@
 # conport changelog
 
+## 28.0.3
+
+- When ConPort creates or reuses a pattern automatically, its `derived_from` links cite the source decisions without changing their currency. Current sources stay in `list_decisions` and count toward the total in `init`. Existing absorption marks require separate review.
+
 ## 28.0.2
 
 **The gap hunt of a spec checks it against the user's problem and every
