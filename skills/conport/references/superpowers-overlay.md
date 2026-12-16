@@ -54,6 +54,18 @@ creates).
    `.superpowers/drafts/<date>-<topic>-design.md` as its scope and the goal
    as the user stated it — never a goal taken from the draft they check — and
    put their findings into the draft.
+
+   The gap hunt of the draft checks the draft against the problem as the user
+   set it, not against the draft's own account of its goal. Its inputs are the
+   user's request in the user's words, the points agreed while brainstorming,
+   and the path of every artifact the user approved for this design — a
+   prototype, a mockup, an example, a screenshot. Each element of an approved
+   artifact (a screen, a panel, a label, a motion, the data it shows) is
+   either covered by a line of the draft or dropped with the user's word,
+   which the draft records; an element neither covered nor dropped is a
+   Blocker. A design with an approved prototype says in the draft that the
+   prototype is the reference the build is accepted against, so the reviews
+   and the end gap hunt of the epic read it beside the spec.
 3. **Approval.** The user reads and approves the draft with the findings in it.
 4. **Upload the spec, once.**
    `npx -y conport@^0.17.0 documents upload <draft> --doc-type spec --tags awaiting-plan`

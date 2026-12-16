@@ -1,5 +1,17 @@
 # conport changelog
 
+## 28.0.2
+
+**The gap hunt of a spec checks it against the user's problem and every
+approved artifact.** The overlay's step 2 and the `sdd-gap-hunter` agent now
+say that the gap hunt of a draft takes as its goal the user's request, the
+points agreed while brainstorming and every artifact the user approved for the
+design (a prototype, a mockup, an example), never the draft's own account of
+its goal. Each element of an approved artifact is covered by a line of the
+draft or dropped with the user's recorded word; one with neither is a Blocker.
+A design with an approved prototype names it in the draft as the reference the
+build is accepted against.
+
 ## 28.0.1
 
 **`removed_but_present` no longer counts a shared or migration file.** The
