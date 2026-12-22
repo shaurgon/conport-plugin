@@ -156,14 +156,15 @@ knows no facts will come and owes nothing by them.
 | `arch.ignore` | Paths the facts leave out, beside the built-in noise (dependencies, builds, tests, lock files): a pattern, or `{"path": "<pattern>", "reason": "<why>"}` — the reason stays in the file for people. `*` within one segment, `**` any number of segments, `?` one character, a trailing `/` a directory; paths from the root of the check (the repository root, or `--root` when it is given) |
 | `arch.git` | `false` — no facts of git are sent, from any branch |
 
-**What the facts owe.** The server judges the facts, the CLI only collects
-them:
+**What the facts owe.** The server interprets the facts the CLI collects.
+Only the model lead may start a repair from these diagnostics. First
+[reserve the debt](model-debts.md#reserving-a-repair), including before
+reading paths. Use the leased write and recheck status after it.
 
 - `code_portion_stale` — under an anchor of an entity of a `code:` portion a
   file was added, deleted or renamed after the portion was submitted; `detail`
   names the paths. Read them, bring the portion in line with the code and
-  submit it again — as it is when the model does not change: the new
-  submission clears the debt.
+  submit it again, even if the model stays the same.
 - `area_uncovered` — a hot directory of a unit that no active entity is
   anchored at or above, or inside within the same unit (an anchor in a unit
   nested in the directory does not count, and the `path` anchor of a `unit`

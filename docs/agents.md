@@ -33,14 +33,14 @@ plan as a document of type `plan`. Before leading the epic, pull a local
 copy and work from that file.
 
 ```
-npx -y conport@^0.22.0 plan pull <epic id>
+npx -y conport@^0.23.0 plan pull <epic id>
 ```
 
 The JSON answer of `plan pull` names the file it wrote (`file`, for example
-`.superpowers/plans/doc-M.md`, where `doc-M` is the plan document) and a
-`<file>.conport.json` is kept beside it. The pulled file carries a marker under
-each section that ties it to its task. Pull again after the plan changes in
-ConPort.
+`.superpowers/plans/doc-M.md`, where `doc-M` is the plan document).
+The adjacent `<file>.conport.json` records the source `document_hash`.
+Each section of the pulled file carries a marker linking it to its task.
+Pull again after the plan changes in ConPort.
 
 ## Prepare the task once
 
@@ -93,8 +93,8 @@ instructions in every assignment.
 
 ```text
 prk7m2qx9d task-<N> · implementer · brief 50 · round 1
-npx -y conport@^0.22.0 agent implementer
-npx -y conport@^0.22.0 journal get --task <N> --entry 50 -p prk7m2qx9d
+npx -y conport@^0.23.0 agent implementer
+npx -y conport@^0.23.0 journal get --task <N> --entry 50 -p prk7m2qx9d
 Use only the supplied worktree. Do not claim or close the task or start other workers.
 Commit only on the task branch. Run the unit tests offline. Reply in English.
 Call init with questions=false. Even on continuation, use the current preamble's
@@ -151,7 +151,7 @@ number and `AUTHOR` to the brief's implementer signature. Supply the entry
 on stdin.
 
 ```sh
-npx -y conport@^0.22.0 journal add --task "$N" --kind report --author "$AUTHOR" --body-file - -p prk7m2qx9d
+npx -y conport@^0.23.0 journal add --task "$N" --kind report --author "$AUTHOR" --body-file - -p prk7m2qx9d
 ```
 
 If the response is lost, check the journal before retrying. If the returned

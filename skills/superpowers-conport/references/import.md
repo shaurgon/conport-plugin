@@ -44,6 +44,8 @@ Never switch projects or issue questions as part of the check.
 now. Read the design's `<!-- conport-spec: doc-N -->` and any such anchor in
 the plan outside fences. Reject malformed, conflicting or ambiguous anchors.
 For each referenced number call `mcp__conport__get_document({ project, document_id: N, raw: true })`.
+Keep that response as `source`, including its `document_hash`. If absent,
+wait for the server update and read again before editing.
 Require `doc_type='spec'` and check the title and raw body against the design
 without anchors. Allow only identifiable amendments to that same design. A
 matching number alone cannot confirm the pair. Never probe with `update_document`.
@@ -65,11 +67,14 @@ person under the project's roadmap rules.
 **Verified anchor** (captures `<doc_id>`):
 - Strip all five anchor types from the body using:
   `<!--\s*conport-(spec|epic|task):\s*[a-z-]*\d+\s*-->\s*\n?|<!--\s*/?conport-(finish|contract)\s*-->\s*\n?`
-- Skip the update for unchanged content. For a confirmed amendment call
+- Skip the update for unchanged content. A changed claim needs a new spec
+  with `supersedes`. For a confirmed clarification use the hash from the
+  raw design check, even after stripping anchors. Call
   ```
   mcp__conport__update_document({
     project, document_id: <doc_id>,
     content: <stripped body>,
+    expected_hash: source.document_hash,
     change_kind: 'amend',
     reason: 're-import from superpowers spec'
   })
@@ -301,7 +306,7 @@ mcp__conport__link_items({
 Once the tasks and anchors are in place and the link is confirmed, read
 the spec again with `get_document`. If its tags include
 `awaiting-plan`, call `update_document({ project, document_id: <doc_id>, tags: <all current tags except awaiting-plan> })`
-without a body. On retry keep the same spec, epic and task numbers.
+without `content` or `expected_hash`. Keep the same spec, epic and task numbers.
 
 ### 6. Report
 

@@ -55,6 +55,17 @@ use Documents.
 | Project model | [Project model](tools-model.md) |
 | Patterns, Search, Linking, History, Context assembly, Gaps, Routine cycle, Guardrails | [Knowledge and routines](tools-knowledge.md) |
 
+For [init](tools-session.md#init), distinguish personal `current_focus`
+from `project_focus`. Use [update_active_context](tools-session.md#update_active_context)
+for manual changes to shared focus. `model_lead` is informational. For `arch`,
+check [arch_status](tools-model.md#arch_status) and reserve a revision with
+[arch_debt](tools-model.md#arch_debt). A personal vacancy goes through
+[answer_question](tools-knowledge.md#answer_question). For an explicit
+role request see [arch_model_lead](tools-model.md#arch_model_lead).
+Check `roadmap.current.close_action` for a ready ordinary milestone
+in `init` or [get_agenda](tools-knowledge.md#get_agenda)
+before [update_milestone](tools-tasks.md#update_milestone) with `as_model_lead=true`.
+
 ## Quick Reference
 
 | Category | Tools |
@@ -72,7 +83,7 @@ use Documents.
 | Linking | `link_items`, `get_linked`, `link_project`, `get_project_links`, `unlink_project` |
 | History | `recent_activity`, `item_history`, `context_history` |
 | Context assembly | `assemble_context`, `list_context_recipes`, `audit_doc_l1_coverage` |
-| Project model | `arch_submit`, `arch_withdraw`, `arch_source`, `arch_sources`, `arch_names`, `arch_get`, `arch_entity`, `arch_lookup`, `arch_status`, `arch_scenarios`, `arch_scenario`, `arch_backfill`, `project_onboarding` |
+| Project model | `arch_submit`, `arch_withdraw`, `arch_source`, `arch_sources`, `arch_names`, `arch_get`, `arch_entity`, `arch_lookup`, `arch_status`, `arch_scenarios`, `arch_scenario`, `arch_model_lead`, `arch_debt`, `arch_backfill`, `project_onboarding` |
 | Gaps | `gap_list`, `gap_stats`, `answer_question` |
 | Routine cycle | `get_agenda`, `get_routine_config`, `set_routine_config`, `routine_run_start`, `routine_run_finish`, `list_routine_runs`, `get_estimation_stats` |
 | Guardrails | `add_convention`, `add_error_solution`, `list_conventions`, `list_error_solutions` |

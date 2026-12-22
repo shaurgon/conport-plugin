@@ -1,5 +1,43 @@
 # conport changelog
 
+## 28.4.0
+
+- Agents distinguish personal task focus from the project's manual focus,
+  ask separately about model leadership and backfill, and reserve debt repairs
+  through review and recovery. Milestone automation follows a fresh lead action.
+
+- The tool reference now covers model leadership, debt leases and the backfill flags for inventory work.
+- The project status page shows your own focus and the project's focus as two separate blocks.
+- `conport item-history` reads knowledge history, including source instances,
+  older pages and large snapshots in parts. `conport history` stays local to Git.
+- `item_history` shows creators, editors and surviving snapshots of deleted
+  knowledge. It supports documents, blocks, model sources, paging and large
+  events in parts. Custom data keeps its single current version.
+- Before retiring or replacing a current decision, agents check its creator
+  and ask for consent when required. Unattended runs report skipped actions.
+  Decision reads and writes show the creator, and a superseding link reports
+  the target's previous and resulting currency.
+- `arch_sources` returns the latest submitter's current card in `submitted_by`
+  and its state in `submitted_by_state`. The submitter can differ from the
+  creator. `author` now carries only `user`, `system` or `unknown`.
+- The commit guard hints, README and overlay recipes now use `conport@^0.23.0`
+  for document and plan commands.
+- Document and block edits now use the source `document_hash` as
+  `expected_hash`. The skill guards whole-document deletion too and shows
+  the exact section before asking whether to remove it. During rollout
+  `expected_hash_missing` signals an unprotected success and stops edits.
+- Slim body writes return the resulting hash and any model hint. Block
+  deletion returns the ULID and hash (REST 200 with JSON). Whole-document
+  deletion still returns a confirmation only.
+- The guides cover recovery after conflicts and lost replies, including
+  partial `plan import` runs. For `superpowers migrate`, preview and apply
+  accept repeatable `--expected_hash doc-N=<hash>` confirmations for
+  replacements without a verified local base.
+- Every subagent role (the SDD implementer, fixer, task reviewer, final
+  reviewer and gap hunter, and the model reviewer) states that it may use the
+  `REPL` tool of Claude Code in code mode; the read-only roles keep their ban
+  on editing inside it.
+
 ## 28.3.1
 
 - Release notes: the entry on citation checks no longer names a CLI version.

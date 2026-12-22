@@ -125,6 +125,13 @@ the links it creates on its own (`mentions`, `implements`, `derived_from`,
 **Returns:** the created edge — `id`, both endpoints, `link_type`,
 `description`, `weight`, the `created_by*` attribution fields and `created_at`.
 
+For `relationship="supersedes"` between decisions, check the old decision
+with `get_decision` and apply the consent table under `deprecate_decision`
+first. Link the new source to the old target. The reply includes
+`target_decision` with `id`, `author`, `author_state`, `author_is_caller`,
+`previous_currency` and `currency`. This also applies when REST PUT changes
+the type to `supersedes`.
+
 **Errors:** a `source_type` or `target_type` outside the list above is refused
 with `unknown_item_type` before anything is written; the message names the
 types to pass — the same code and sentence the REST `POST /links` answers. A
@@ -470,55 +477,101 @@ a rendered `description`; a custom data row also names its entry by
 
 ### item_history
 
-Version history of a specific item. Name the item the way its type is
-addressed, and pass nothing else: a decision, progress entry or pattern by
-`item_id`; a context version by `context_type` and `version`; a custom data
-entry by `category` and `key`.
+Find who edited a record, why a decision became current again or what
+was deleted. Pass `project` (handle or name), `item_type` and one address.
 
+| item_type | Address | Example |
+|---|---|---|
+| `decision`, `progress`, `pattern`, `doc` | `item_id` in the project | `item_type="doc", item_id=12` |
+| `block` | `document_id`, full `block_ulid` | `document_id=12, block_ulid="01ARZ3NDEKTSV4RRFFQ69G5FAV"` |
+| `context` | `context_type` (product or active), `version` | `context_type="active", version=7` |
+| `arch_source` | `source`, optional `instance` | `source="doc-N"` or `source="code:api:storage"` |
+| `custom_data` | Only `category` and `key` | `category="ProjectGlossary", key="RAG"` |
+
+The page gives the public `project`, normalized address, `recorded_since`,
+`creator`, `creator_state`, `deleted`, `history` and `next_before`. Each event
+names its editor in `author`. Check the live creator with `get_decision`.
+An older live item can have no recorded events. Context version 7 starts
+with event version 1. Use `context_history` for the chain of context versions.
+For `custom_data`, the single Current version is a compatibility label and
+establishes no authorship. It accepts no page arguments.
+
+Read newest first (`limit` defaults to 10, range 1–50). Repeat the address
+and any selected instance. Stop when `next_before` is null.
+
+```js
+const address = {project: "api", item_type: "decision", item_id: 5}
+mcp__conport__item_history({...address, limit: 3})
+// If next_before is 9, the next page starts below revision 9.
+mcp__conport__item_history({...address, before: 9, limit: 3})
+// For read = {event_version: 8, part: 0}, omit limit and before.
+mcp__conport__item_history({...address, event_version: 8, part: 0})
 ```
-mcp__conport__item_history({
-  project: <project>,
-  item_type: "decision",
-  item_id: 5
-})
 
-mcp__conport__item_history({
-  project: <project>,
-  item_type: "context",
-  context_type: "product",
-  version: 3
-})
+For `fragmented=true`, follow `read`, then send `part=next_part` with the
+same `event_version` until null. Concatenate `text` in order, parse JSON
+once and add the latest `author`, `author_state`, `public_id` and `changed_by`
+(equal to `author_state`). Discard partial data on `history_event_redacted`
+or loss of access. Never cache or log parts. The latest `delete` or `withdraw`
+has the final snapshot in `before`. For `redact`, report `reason` and
+`redacted_at` without using earlier data to reconstruct it.
 
-mcp__conport__item_history({
-  project: <project>,
-  item_type: "custom_data",
-  category: "ProjectGlossary",
-  key: "RAG"
-})
-```
+For `history_instance_required`, choose an `instance` from `context.instances`
+and repeat the request with that label. Browse separately with
+`instances=true`, continuing with `instances_after=next_instances_after`
+until null. Each option shows the source, deletion status and last change.
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| project | string | yes | Project handle or name |
-| item_type | string | yes | decision \| progress \| pattern \| custom_data \| context |
-| item_id | integer | decision, progress, pattern | The item's number in the project |
-| context_type | string | context | product \| active |
-| version | integer | context | The context version |
-| category | string | custom_data | The entry's category |
-| key | string | custom_data | The entry's key |
-
-Any other combination is refused with the arguments to pass for that type.
-
-**Returns:** `item_type`, the item's address as it was passed (`item_id`, or
-`context_type` + `version`, or `category` + `key`; a context version or a
-custom data entry has no `item_id`) and `history`. Only the current version is
-tracked for these types, so `history` holds a single entry (`version` — for a
-context, its version — `timestamp`, `changes`, `changed_by`). Real version
-chains of contexts live in `context_history`.
+Application errors carry `error`, `message` and `context`. Follow the single
+action in `message`. The legacy custom data and retired single-number
+context calls keep their earlier errors.
 
 | Tool | Required params | Notes |
 |---|---|---|
-| `item_history` | `item_type` and the item's address | decision \| progress \| pattern by `item_id`; context by `context_type` + `version`; custom_data by `category` + `key` — any other combination is refused. Only the current version is tracked — real chains of contexts live in `context_history` |
+| `item_history` | `item_type` and the item's address | Find edits, reasons a decision became current again and the last snapshot of deleted knowledge |
+
+### conport item-history
+
+`conport history` reads local Git commits. `conport item-history <item_type>`
+reads the project's knowledge history from ConPort. Use the repository's
+project or pass `-p` / `--project` and, if needed, `--team-id`. Add `--json`
+to get the REST response with the same fields as `item_history`.
+
+| Item type | Address |
+|---|---|
+| `decision`, `progress`, `pattern`, `doc` | `--item-id N` |
+| `block` | `--document-id N --block-ulid ULID` |
+| `context` | `--context-type active --version 7` or `--context-type product --version 7` |
+| `arch_source` | `--source code:api:storage` or `--source doc-N`, plus `--instance LABEL` when needed |
+| `custom_data` | `--category ProjectGlossary --key RAG` only |
+
+Read newest first. Keep the address and use `--before` with `next_before`
+until null. `--limit` accepts 1–50 events and defaults to 10. For example,
+if the block page ends at revision 9 and revision 8 is fragmented, run
+
+```sh
+npx -y conport@^0.23.0 item-history block -p api --document-id 12 --block-ulid 01ARZ3NDEKTSV4RRFFQ69G5FAV --limit 3
+npx -y conport@^0.23.0 item-history block -p api --document-id 12 --block-ulid 01ARZ3NDEKTSV4RRFFQ69G5FAV --limit 3 --before 9
+npx -y conport@^0.23.0 item-history block -p api --document-id 12 --block-ulid 01ARZ3NDEKTSV4RRFFQ69G5FAV --event-version 8 --part 0
+```
+
+For a reused source, list the instances and choose by source, deletion status
+and last change. Continue the list with `--instances --instances-after LABEL`
+using `next_instances_after`. Keep the selected instance on every page and part.
+
+```sh
+npx -y conport@^0.23.0 item-history arch_source -p api --source code:api:storage --instances
+npx -y conport@^0.23.0 item-history arch_source -p api --source code:api:storage --instance 0123456789abcdef0123456789abcdef
+```
+
+For parts, omit `--limit` and `--before`. Follow `--part` from 0 through
+each `next_part` until null. In text mode stdout contains the exact fragment
+and stderr gives the next command. Join fragments in order and parse once.
+Discard all fragments on loss of access, a 404 on `--part` or `history_event_redacted`.
+After redaction, reread the page and report the time and reason. A surviving
+final snapshot is in `before` of the latest `delete` or `withdraw`.
+
+`Автор не подтверждён` marks unverified authorship. The `Current version`
+label from older servers and `custom_data` establishes no authorship.
 
 ---
 
@@ -688,11 +741,28 @@ Answer a question from `init`: pass its `id` and the `key` of the option the
 user chose. Ask the user first — silence is not an answer, and no call is made
 without one.
 
+For `model_lead_vacant` pass the caller's own explicit choice once.
+`decline` dismisses only their offer for this vacancy. `lead` resolves
+the vacancy and assigns the caller in this call. No second claim,
+takeover or backfill follows. There is no timer or automatic default.
+If onboarding was accepted, reread model status and skip stale offers.
+See [Model lead vacancy](questions.md#model-lead-vacancy).
+
+For `doc_stale_open_question` read `get_document` with `raw=true` at the
+question's `document_id`. Locate `heading_block_ulid` (if necessary use
+`list_blocks` with the same document hash) and show the section before
+asking. Only for `remove` send the `expected_hash` of the copy shown.
+On `document_changed` reread and show the section again for a new choice.
+Both `get_document` and `answer_question` are in `core`.
+
 ```
+shown = mcp__conport__get_document({ project: <project>, document_id: question.document_id, raw: true })
+// Show the addressed section and wait for an explicit choice of remove.
 mcp__conport__answer_question({
   project: <project>,
-  question_id: "a1b2c3d4e5f6a7b8",
-  option: "keep"
+  question_id: question.id,
+  option: "remove",
+  expected_hash: shown.document_hash
 })
 ```
 
@@ -701,12 +771,15 @@ mcp__conport__answer_question({
 | project | string | yes | Project handle or name |
 | question_id | string | yes | The `id` of a question `init` returned |
 | option | string | yes | The `key` of the chosen option |
+| expected_hash | string | on section removal | `document_hash` of the raw document shown. Other answers ignore it. |
 
 **Returns:** `question_id`, `option`, `outcome` (`resolved` — the server did
 what the option says; `dismissed` — left as it is; `deferred` — asked again
 later; `cleared` — what the question was about is gone, nothing was done),
 `instruction` (one line to carry out now, for an option you perform yourself)
-and `action` (what was recorded).
+and `action` (what was recorded). Actual section removal also returns
+`document_hash` and any `model_portion` or `warning`. Follow *Checking
+document writes* before continuing. Never replay a removal automatically.
 
 For `cancelled_epic_portion`, explain scenario loss before asking and pass the
 person's choice with the question's `id` as `question_id`. All choices keep
@@ -763,6 +836,13 @@ mcp__conport__get_agenda({
 | project | string | yes | Project handle or name |
 | ready_limit | integer | no | Max tasks in `ready_top` (default: 10) |
 | delta_hours | integer | no | Window for `activity_delta`, in hours (default: 24) |
+| root | string | no | Limit `ready_top` to this root and rootless tasks, or `none` for rootless tasks alone |
+
+Refresh after the last epic closes. Only the model lead receives
+`roadmap.current.close_action` for a ready ordinary milestone.
+Use [update_milestone](tools-tasks.md#update_milestone) with `as_model_lead=true`.
+`ready_to_close` alone is informational. The agenda never prompts a release
+closure or assigns debt work.
 
 **Returns:** `woken_tasks`, `roadmap` (current / next milestone), `epic_tails`
 (epics near closing), `ready_top`, `housekeeping` (`stale_in_progress`,

@@ -73,7 +73,9 @@ its examples, and an unmasked match would put the range around the example.
 
 ## Strip before ConPort write
 
-The skill always removes all five anchor types from markdown before sending content to ConPort (`add_document.content`, `update_document.content`, `add_task.description`, `update_task.description`). Strip regex:
+The skill always removes all five anchor types from markdown before sending content to ConPort (`add_document.content`, `update_document.content`, `add_task.description`, `update_task.description`). Stripping changes only the outgoing text. For an amendment keep `expected_hash` equal to the `document_hash` from the original raw server read. Never recompute it from the stripped file.
+
+Strip regex:
 
 ```
 <!--\s*conport-(spec|epic|task):\s*[a-z-]*\d+\s*-->\s*\n?|<!--\s*/?conport-(finish|contract)\s*-->\s*\n?

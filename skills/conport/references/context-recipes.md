@@ -151,11 +151,10 @@ before asking the person or calling `answer_question`.
 
 ## Debts of the project model
 
-What the project model owes — a spec without its portion, an anchor the code
-no longer has, a portion submitted without a review — is work for the agent, not
-a gap: the server does not fix it and no person is asked. `init` returns it in
-its section `arch`, each debt with its one action, and `arch_status` lists all
-of it. See `projects/architecture-model`.
+Model debts are work for the agent of the model lead. Only that lead gets `arch` in
+`init` and can reserve repairs. Other members see `model_lead` for information.
+The [vacancy question](questions.md#model-lead-vacancy) concerns the role alone.
+`arch_status` lists diagnostics, including busy debts.
 
 For the prescribed actions read [Debts of the model in init](./model-debts.md).
 
@@ -163,7 +162,7 @@ For the prescribed actions read [Debts of the model in init](./model-debts.md).
 
 | Trigger | Tool |
 |---|---|
-| Init carries questions | Ask the user, then `answer_question(question_id, option)` |
+| Init carries questions | Ask the user, then call `answer_question`. Only for section removal, pass the shown copy's `document_hash` as `expected_hash`. |
 | Show the gaps | `gap_list(category?, state?)` — open ones (`detected`) by default |
 | How healthy is the KB? | `gap_stats()` |
 

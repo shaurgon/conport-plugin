@@ -97,8 +97,8 @@ For the model and its sources see [Project Model](https://conport.app/docs/proje
    dated by the stage.
 5. **Decisions** — where the commits show the "why", tagged
    `restored-from-git`; where the owner named the reason in the second
-   interview, tagged `from-owner`. Decisions reversed later are marked
-   deprecated.
+   interview, tagged `from-owner`. After the consent check, link replacements
+   with `supersedes` and retire obsolete decisions that have no replacement.
 6. **The documents of the repository** — its `.md` files uploaded with the
    dates of their first commit and with their roles in the model, when the
    repository has any.
@@ -154,13 +154,13 @@ The steps in short; the skill holds the full text, with an MCP call and a
 |---|---|---|
 | 0. Entry | The project exists; the repository is checked; the CLI reads `GET …/onboarding`; `project_onboarding(project, state='in_progress')`; a draft is created | agent |
 | 1. Interview 1 | What already lies in ConPort and whether it holds; what the project is and for whom; which parts matter and which to leave out (→ `--ignore`); from when the history is of interest (→ `--since`); documents outside the repository; other repositories of the product and the separate products it works with; what is in work now. At most seven questions, in one message | owner |
-| 1a. Earlier records | A decision the owner called no longer valid is deprecated with their words as the reason; a document is archived; progress entries stay | agent |
+| 1a. Earlier records | Reread the target and check consent below before retiring a decision with the owner's words as the reason. Archive outdated documents and keep progress entries | agent, owner |
 | 2. Documents | The inventory of the repository's `.md` files with a type, a title and the date of the first commit; the owner approves it; the files are uploaded | agent, owner |
 | 3. Skeleton | `npx -y conport@^0.17.0 arch suggest --json` → a `code:<unit>` portion per unit → `npx -y conport@^0.17.0 arch check` (step 1 of the backfill), in the repository of the session — `code:<root>:<unit>` in a project of several roots; skipped only when a decision of the project keeps the code out of the model for a reason other than its several repositories and the owner confirms it | agent |
 | 4. History | `npx -y conport@^0.17.0 history --to <tip of the main branch> --json`, its arguments kept in the draft and sent with `project_onboarding(project, state='in_progress', history=…)`, then each stage with `--stage N`: what changed and why in the agent's words, candidate decisions, open questions | agent |
 | 5. Interview 2 | The questions the history left: turns without an explanation, what of the found no longer holds | owner |
 | 6. Approval | The whole draft: context, overview, chronicle, decisions | owner |
-| 7. Writing | The chronicle, the decisions and their deprecations, the overview with the numbers of the chronicle and the links of the documents to it, the product and active contexts; `link_project` for the separate products | agent |
+| 7. Writing | Write the chronicle and decisions. Reread each target and check consent below before retiring it or linking a replacement. Write the overview, document links and contexts, and use `link_project` for separate products | agent, owner |
 | 8. Model by documents | The backfill of the model from its step 2, the overview with the role `structure` | agent, owner |
 | 9. Result | `onboarded_at`, `project_onboarding(project, state='completed')`, a report by the parts of the result; the draft is deleted | agent |
 
@@ -190,6 +190,11 @@ another member of the team is refused, and `take_over=true` — passed only on
 the user's word — makes the caller the lead on any change from
 `in_progress`. No answer names the lead: it says `lead_is_caller` — `true`,
 `false`, or `null` when there is no lead.
+
+The onboarding lead and the model lead can differ. Tell the person before
+they accept that taking onboarding also fills a vacant model role. It never
+replaces an existing model lead. Ending onboarding leaves that role in place.
+After acceptance reread `arch_status` and skip any stale vacancy question.
 
 `project_onboarding(project, state, history?, take_over?)` changes the state
 (`state` is `in_progress`, `completed` or `declined`; `history` —
@@ -264,7 +269,7 @@ does not authorize creation. For a first fill read
    onboarding goes on whatever the user answers.
 5. **The state.** `project_onboarding(project, state='in_progress')`, or
    `npx -y conport@^0.17.0 api arch onboarding-put --project <project> --state in_progress`.
-   It makes you the lead.
+   It makes you the onboarding lead. Check model leadership separately.
 6. **The draft.** Create `.conport/onboarding/draft.md` (*Draft and resume*)
    and write the step into it.
 
@@ -289,6 +294,35 @@ answer it yourself.
 
 ## Step 1a. Earlier records
 
+Use this check in steps 1a and 7 before `deprecate_decision` or
+`api decisions deprecate`, and before `link_items(relationship="supersedes")`
+or `api links create` with `--link_type supersedes`. Approval of the draft
+alone does not authorize a change to someone else's current decision.
+
+Before deprecating a decision, replacing it or changing a link to
+`supersedes`, reread the **target** with `get_decision`. In the CLI use
+`npx -y conport@^0.17.0 api decisions get --project <project> --decision_id <N>`
+(`GET /api/v1/projects/{project}/decisions/{decision_id}`). Creating the
+replacement with `sync_decision` still requires this check. For
+`currency=current`, use the creator's `author_state` and `author_is_caller`.
+
+| Creator | Action |
+|---|---|
+| `author_is_caller=true` | Proceed without asking |
+| Other or former member | Ask your person first |
+| `deleted` | Explain that the account was deleted and ask |
+| `system` | Name the system and proceed without asking |
+| `unknown` (including unsigned records and older servers) | Proceed only if `init.team.kind="private"` is confirmed. Ask in shared or unconfirmed teams |
+
+When asking, give the author's email or `handle`, or explain why the name
+is unavailable. Show the decision number, its content, the reason for the
+change and the exact action. Wait for explicit consent from your person
+before writing. On refusal, skip the action. If the target changes, ask again
+about the new facts. Without a person (`questions=false`), for any action
+that needs consent, skip and report the decision number, action and reason
+in the run summary. Do not create a question in ConPort. After acting,
+name the affected author from the response.
+
 What the user called no longer valid is marked, nothing is deleted:
 
 - a decision — `deprecate_decision(project, decision_id, reason=<the user's words>)`,
@@ -305,14 +339,24 @@ summary names it.
 The file of the repository is the truth of a document; the document of
 ConPort is its copy as of the upload. A file changed after its upload is not
 uploaded again — its title is taken, and the CLI refuses another body under
-it. Renew the document in place with the file's body:
-`update_document(project, document_id, content=<the file's body>)`, or
-`npx -y conport@^0.17.0 api documents replace --project <project> --document_id <N> --content "$(cat '<file>')"`.
+it. Read `get_document(project, document_id, raw=true)` or
+`npx -y conport@^0.23.0 documents get doc-N --project <project> -o <temporary file outside the repository>` first.
+Use a fresh path for the raw copy and its adjacent `<file>.conport.json`.
+Compare the file with the stored text and incorporate concurrent edits.
+Renew the document in place with that reading's `document_hash`.
+`update_document(project, document_id, content=<the file's body>, expected_hash=<document_hash>)`, or
+`npx -y conport@^0.23.0 api documents replace --project <project> --document_id <N> --content "$(cat '<file>')" --expected_hash <document_hash>`.
 A `spec` is renewed as an amendment with its reason: add
 `--change_kind amend --reason '<why>'`, or pass `change_kind='amend'` and
 `reason` to `update_document` (live docs `projects/spec-append-only`). A file
 larger than about 128 KiB does not fit one argument of a command on Linux:
 renew it through MCP `update_document`.
+
+For a changed claim create a new spec with `supersedes`. For both files
+and overviews, rebuild on a fresh raw read after `document_changed`.
+Verify uncertain writes against the raw body before doing anything else.
+On `expected_hash_missing` report the unprotected write and stop until
+the condition is transmitted correctly.
 
 **The inventory.** Every `.md` file outside the noise (README, `docs/`, ADRs
 and the like) and every `.md` file the user handed over, each with:
@@ -332,13 +376,19 @@ into the inventory of the backfill (step 8) as it is. The user approves the
 inventory by their word, as a whole or after rows are edited.
 
 **The upload**, file by file:
-`npx -y conport@^0.17.0 documents upload <file> --doc-type <type> --title <title> --created-at <date>`.
+`npx -y conport@^0.23.0 documents upload <file> --doc-type <type> --title <title> --created-at <date>`.
 No `.md` file in the repository and none handed over: the step is empty. Write the number
 of each uploaded document into the draft. For a historical `plan` keep its
 path and document number together for the `none` row in step 8. Uploading
 it requires no spec and starts no epic.
 
 ## Step 3. Skeleton
+
+Check [arch_status](tools-model.md#arch_status). If the leads differ,
+leave model preparation to the model lead and wait for the accepted
+skeleton. For a vacancy or an unavailable lead use the consent rules of
+[step 8](#step-8-model-from-the-documents). Never infer the model role
+from `onboarding.lead_is_caller`.
 
 Read [Step 1. Skeleton](./model-backfill.md#step-1-skeleton) before running the commands.
 
@@ -557,10 +607,11 @@ or `npx -y conport@^0.17.0 api links create --project <project> --source_type pr
   `npx -y conport@^0.17.0 api batch decisions --project <project> --items '<json array>'`.
   The MCP tool `sync_decision(project, summary, rationale, tags)` writes one
   without a past date: use it only when the CLI cannot run.
-- A decision cancelled by a later stage or by the user is deprecated after it
-  is written — `deprecate_decision(project, decision_id, reason)` or
-  `npx -y conport@^0.17.0 api decisions deprecate --project <project> --decision_id <N> --reason <reason>` —
-  and the newer one is linked to it with `supersedes`:
+- Before each action reread the old decision with `get_decision` or
+  `api decisions get` and obtain any explicit consent required by step 1a.
+  If there is no replacement, use `deprecate_decision(project, decision_id, reason)` or
+  `npx -y conport@^0.17.0 api decisions deprecate --project <project> --decision_id <N> --reason <reason>`.
+  With a replacement, link the newer decision to the old one with `supersedes` using
   `link_items(project, source_type='decision', source_id=<new>, target_type='decision', target_id=<old>, relationship='supersedes')`,
   or `npx -y conport@^0.17.0 api links create --project <project> --source_type decision --source_id <new> --target_type decision --target_id <old> --link_type supersedes`.
 - After they are written, attach them to the entities of the model:
@@ -588,7 +639,7 @@ today, with five sections:
 It is written after the chronicle, so section 3 carries the numbers of the
 written entries:
 `add_document(project, title, content, doc_type='architecture')`, or
-`npx -y conport@^0.17.0 documents upload <file> --doc-type architecture --title "Project overview <name>"`
+`npx -y conport@^0.23.0 documents upload <file> --doc-type architecture --title "Project overview <name>"`
 from a file kept next to the draft. Each document uploaded in step 2 is linked
 from the overview with `references`:
 `link_items(project, source_type='doc', source_id=<overview>, target_type='doc', target_id=<N>, relationship='references')`,
@@ -603,9 +654,11 @@ or `npx -y conport@^0.17.0 api links create --project <project> --source_type do
   interviews. The MCP tool `update_product_context(project, field, value)`
   writes one field per call and takes `vision`, `goals`, `features`,
   `architecture`, `tech_stack` and `constraints` only.
-- **The active context** — the answer "what is in progress now":
+- **The active context** records the person's agreed project direction manually.
   `update_active_context(project, field='current_focus', value=<answer>)`, or
   `npx -y conport@^0.17.0 api context update --project <project> --context_type active --patch '{"current_focus": "…"}'`.
+  At `init` this appears as `project_focus`. Never copy either that key
+  or the personal `current_focus` back.
 - **The neighbouring products** — `link_project` for the separate products,
   by *Several repositories*.
 
@@ -622,16 +675,30 @@ A document is created only with its type, by every path: without `doc_type`
 the upload form and the JSON body answer 422 with the action
 `name the document type: spec, architecture, runbook, api_docs, tutorial, meeting_notes, plan or other`,
 and MCP `add_document` is refused with the same text.
-`npx -y conport@^0.17.0 documents upload <file> --doc-type <type> --title <title> --created-at <date>`
+`npx -y conport@^0.23.0 documents upload <file> --doc-type <type> --title <title> --created-at <date>`
 sends the fields of the form; without `--doc-type`, or with an empty
-`--doc-type`, `--title` or `--created-at`, it refuses before any request. A
-second upload of the same file after a lost answer finds the earlier document
-by the title the command passed. Another body under that title is refused: a
-file changed after its upload renews its document in place —
-`npx -y conport@^0.17.0 api documents replace --project <project> --document_id <N> --content "$(cat '<file>')"`
-(MCP `update_document`; a `spec` with `--change_kind amend --reason '<why>'`;
-a file over about 128 KiB through MCP only) — and another file takes a title
-of its own.
+`--doc-type`, `--title` or `--created-at`, it refuses before any request.
+Creation needs no condition. After a lost upload response, look up the
+title and compare the raw body before doing anything else. A matching
+title alone cannot confirm success. Give a different file its own title.
+
+**Updating a file or the overview.** Read the stored document with
+`get_document(project, document_id, raw=true)` or
+`npx -y conport@^0.23.0 documents get doc-N --project <project> -o <temporary file outside the repository>`.
+Use a fresh path for the copy and its adjacent `<file>.conport.json`.
+Compare the texts, preserve concurrent changes and send the reconciled
+file with that read's `document_hash`.
+
+- MCP — `update_document(project, document_id, content=<the file's body>, expected_hash=<document_hash>)`.
+  Use MCP for files over about 128 KiB.
+- CLI — `npx -y conport@^0.23.0 api documents replace --project <project> --document_id <N> --content "$(cat '<file>')" --expected_hash <document_hash>`.
+
+For a spec amendment add `change_kind='amend'` and a nonempty `reason`
+(CLI `--change_kind amend --reason '<why>'`). For a changed claim create
+a new spec linked by `supersedes`. On `document_changed` rebuild from a
+fresh raw read. After a lost response check the raw text before continuing.
+On `expected_hash_missing` report the unprotected write, verify the stored
+text and stop writes until the condition reaches the server reliably.
 
 The product context is written in one request:
 `PATCH /api/v1/projects/{project}/context/product` with
@@ -643,6 +710,27 @@ and the decisions go in batches of up to 100:
 `created_at`.
 
 ## Step 8. Model from the documents
+
+Check `arch_status` for the model lead and `backfill.state`. If the
+leads differ, wait for the model lead's accepted result. Keep step 8 open
+until completion, including on `backfill_not_completed` in the next step.
+If that lead is unavailable, get separate consent to replace that exact
+person before `arch_model_lead(project, expected_lead=handle, take_over=true)`.
+Use the current handle from status. On `model_lead_changed` reread and ask again.
+Consent to take a task, epic or onboarding does not cover this takeover.
+Without consent leave the step open.
+
+For a vacancy, with consent use `arch_model_lead(project, expected_lead="none")`.
+Only if both the role and an immediate start with an approved inventory
+are agreed can `arch_backfill(project, state="in_progress", assume_lead=true)`
+do both together. Without a person never claim a role or start the inventory.
+Without confirmed leadership and lease support defer the work. For CLI
+commands see [leadership](tools-model.md#arch_model_lead) and
+[backfill](tools-model.md#arch_backfill).
+
+After a change the successor verifies the role and resumes the current
+inventory. Never restart a completed pass. Once completion is confirmed,
+the onboarding lead can proceed directly to step 9.
 
 Read [Step 2. Inventory](./model-backfill.md#step-2-inventory) before classifying the documents.
 
@@ -828,9 +916,10 @@ repository, with a draft of its own (`.conport/onboarding/draft.md` there):
    `completed` stays `completed`: the arguments of the history (`--to`,
    `--since`, `--ignore`) are kept in the draft of that repository alone,
    and `project_onboarding` is not called. Section 5 of the overview names
-   the new root: renew the overview in place,
-   `update_document(project, document_id, content=<the overview>)`, or
-   `npx -y conport@^0.17.0 api documents replace --project <project> --document_id <N> --content "$(cat '<file>')"`.
+   the new root. Read the overview itself with `get_document` (`raw=true`)
+   or `documents get` as in step 2. Edit that copy and pass its `document_hash`
+   with `update_document(project, document_id, content=<the overview>, expected_hash=<document_hash>)`, or
+   `npx -y conport@^0.23.0 api documents replace --project <project> --document_id <N> --content "$(cat '<file>')" --expected_hash <document_hash>`.
 4. **The report** to the user: the root, its skeleton and the stages of its
    chronicle. The draft is deleted.
 
@@ -875,7 +964,9 @@ time later — runs in the repository of the root, with a draft of its own: the
 root, the skeleton of its code (step 3 there), and the history of that
 repository by steps 4 to 7 — its stages, the retellings, the owner's approval
 and the writing of its chronicle and decisions; section 5 of the overview
-names the new root. The state of the onboarding does not move: `completed` is
+names the new root. Follow *Updating a file or the overview* to read the
+overview itself and pass its `document_hash` as `expected_hash`.
+The state of the onboarding does not move: `completed` is
 final, and the server takes the arguments of the history only while the
 onboarding is `in_progress`, so they stay in the draft of that repository.
 

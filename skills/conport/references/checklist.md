@@ -19,10 +19,12 @@ current refusal first.
 - [ ] Interactive session, work from a later milestone → owner explicitly agreed to it?
 - [ ] Prepare work from a milestone after a release point on a separate branch. Merge it into the main branch only after the version bump of the release before it. If that release has no versioned units, closing its milestone at the release step before pushing the main branch counts as the bump.
   Verified the separate branch and every earlier release point in each root before handoff and merge, independently of consent?
-- [ ] Milestone finished → `update_milestone` with `resolution`? With versioned units, bump first and close after the release. Without versioned units, close at the release step before pushing main. Record in `resolution` what shipped and that no units were versioned. Closure proves neither push nor deployment.
+- [ ] Closing a milestone → `update_milestone` with `resolution`? Manual only on explicit user request or at the release step. Automatic only for an ordinary milestone with a fresh `roadmap.current.close_action` and `as_model_lead=true`.
+- [ ] Release milestone → With versioned units, bump first and close after the release. Without versioned units, close at the release step before pushing main. Record in `resolution` what shipped and that no units were versioned. Closure proves neither push nor deployment.
 - [ ] Decision made → `sync_decision`?
 - [ ] Important information → document created?
-- [ ] A spec got its plan imported → its portion reviewed (`conport:model-reviewer`) and submitted with `arch_submit` and its `review`? An epic merged into the main branch (with `--no-ff`) or a `code` portion submitted → `npx -y conport@^0.17.0 arch check` run on the main branch? `init` returned `arch` → the action of each debt taken?
+- [ ] A spec got its plan imported → its portion reviewed (`conport:model-reviewer`) and submitted with `arch_submit` and its `review`? An epic merged into the main branch (with `--no-ff`) or a `code` portion submitted → `npx -y conport@^0.17.0 arch check` run on the main branch?
+- [ ] Debt repair → model role verified and [lease](model-debts.md#reserving-a-repair) renewed around every review?
 - [ ] A project of several roots → `root` of `.conport.json` passed to `init`, code sources addressed `code:<root>:<label>`, `arch check` run in the repository of every root?
 - [ ] After every write → response echo verified (tags / description / priority match intent)?
 - [ ] Cross-references in write payload → all in canonical `<type>-<number>` form (no `#N`, no `decision #N`)?

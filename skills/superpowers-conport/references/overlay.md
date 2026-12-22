@@ -28,7 +28,7 @@ The plan goes into ConPort through the CLI, which owns that step, so the bridge 
 with that single action and stops:
 
 ```
-npx -y conport@^0.22.0 plan import <plan> --spec doc-N --milestone <id> -p <project> [--team-id <team>]
+npx -y conport@^0.23.0 plan import <plan> --spec doc-N --milestone <id> -p <project> [--team-id <team>]
 ```
 
 `<plan>` is the plan draft the bridge was invoked on (`<plan_path>`); `doc-N` is the
@@ -46,7 +46,11 @@ address put the project part in `-p` and the team in `--team-id`, preserving
 an explicit team flag. Keep unknown values as placeholders. Omit the
 optional team argument when no team was specified and never print the square
 brackets. Shell-quote each substituted value as one argument, including a path
-with spaces or apostrophes. Repeat the same command on retry. Stop before step 1,
+with spaces or apostrophes. After an interrupted import, keep the draft
+and its `<file>.conport.json`. Check the raw plan, tasks and links against
+any `partial` record before resuming. For a changed base save both files
+separately, pull the plan again and carry over only missing edits. Never
+automatically replay the command. Stop before step 1,
 including `init`. Only the subsequent CLI run checks the spec, can refuse with
 `spec_required` and can return a plan number and write `plan -derived_from-> spec`.
 
@@ -66,7 +70,7 @@ pulled plan's epic exists, and the bridge, finding no anchors, would start a sec
 is never the answer on the anchor route with the overlay on either, because it writes
 nothing then. On the anchor route the overlay changes only the prescriptions that would name
 it: the missing-tasks item (last bullet below), and the no-epic-anchor report and the
-no-project case, which both prescribe `npx -y conport@^0.22.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>]`
+no-project case, which both prescribe `npx -y conport@^0.23.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>]`
 directly, then re-run `finish` on the file `plan pull` writes (see `### Sources` and
 `### Output — no epic anchor`). On the anchor route with the overlay off, the bridge's
 `import` stays the answer, as written in `## Mode: finish`.
@@ -81,14 +85,14 @@ inputs only, taken in this order:
 
 - **The sidecar is read first** — it is local, so it is read before any ConPort call. A
   sidecar that is missing, unreadable or carries no `epic_id` leaves the audit with no
-  subject: RELEASE BLOCKED with the single action `npx -y conport@^0.22.0 plan pull …`, reported
+  subject: RELEASE BLOCKED with the single action `npx -y conport@^0.23.0 plan pull …`, reported
   by `### Output — no sidecar`, and nothing else is checked. It is never read as "nothing left
   to close".
 - **Then the project.** Use the session context as in step 1. If session startup
   reported no such project or the verified handle differs from the sidecar's
   `project`, report RELEASE BLOCKED naming both (see `### Sources`). A sidecar
   whose `project` is a string of digits was written by an earlier CLI: RELEASE BLOCKED with
-  the single action `npx -y conport@^0.22.0 plan pull <epic_id> -o <plan_path>`.
+  the single action `npx -y conport@^0.23.0 plan pull <epic_id> -o <plan_path>`.
 - **Epic and spec come from the sidecar.** `epic_id` replaces the `conport-epic` anchor and
   `spec_doc_id` replaces the `conport-spec` anchor of the paired design file; no design file
   is read. A sidecar whose `spec_doc_id` is absent or null omits the spec header line,
@@ -102,8 +106,8 @@ inputs only, taken in this order:
 - **Missing tasks are answered by the CLI, not by the bridge's import** — on the pulled
   route always, and on the anchor route when the overlay is on.
   Wherever the audit would prescribe the bridge's import for plan tasks absent from the epic
-  `<M>`, it prescribes instead: `npx -y conport@^0.22.0 plan import <plan_path> --epic <M> -p <project> [--team-id <team>]`, then
-  `npx -y conport@^0.22.0 plan pull <M> -p <project> [--team-id <team>]`, then re-run `finish` on the pulled file. `--epic` keeps
+  `<M>`, it prescribes instead: `npx -y conport@^0.23.0 plan import <plan_path> --epic <M> -p <project> [--team-id <team>]`, then
+  `npx -y conport@^0.23.0 plan pull <M> -p <project> [--team-id <team>]`, then re-run `finish` on the pulled file. `--epic` keeps
   the tasks on the epic being audited; without it a plan never imported through the CLI
   would start a new epic. This still requires a verified spec. If the epic
   has none and the sidecar cannot supply one, `spec_required` tells the person

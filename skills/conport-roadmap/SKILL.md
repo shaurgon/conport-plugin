@@ -2,16 +2,14 @@
 name: conport-roadmap
 description: "Use when about to take a task into work, file an epic or a task, move a task between epics, call a task waiting, close an epic or a milestone, talk about a release, a version bump or a deploy, prepare or merge a branch for a milestone after a release point, restore milestone order after context loss, or before every report to the user with open tasks. Use the roadmap rules for the make-up of epics and for waiting on someone else's work. Requires the conport skill for base tool discipline. For task-N in a repository with .conport.json, open conport first, then conport-roadmap for task or release work."
 metadata:
-  version: 28.3.1
+  version: 28.4.0
 ---
 
 # ConPort Roadmap
 
-The roadmap is the project's ConPort milestones in `sequence` order, epics in
-each milestone, tasks in each epic. The current milestone is the open one with
-the smallest `sequence`. The state is read from ConPort — `list_milestones`,
-`list_tasks(parent_task_id=…)`, `get_task` — never from memory or from a plan
-file.
+The first open milestone by `sequence` is current. Read live state with
+`list_milestones`, `list_tasks(parent_task_id=…)` and `get_task`.
+Never take roadmap state from memory or a plan file.
 
 ## When to open the roadmap
 
@@ -25,11 +23,8 @@ Call `list_milestones` before any of these:
 
 ## The shape: a release milestone holds its epics
 
-The preferred shape is `release (epic 1, epic 2)`: the milestone is created as
-a release from the start (`add_milestone` with `is_release=true`), and the
-epics that go into that release are attached to it directly
-(`update_task` with `milestone_id`). The roadmap then shows which epic ships in
-which release.
+Create the release with `add_milestone` and `is_release=true`. Attach its
+epics directly with `update_task` and `milestone_id`.
 
 - New work that will be deployed gets a new release milestone with its epics —
   not an ordinary milestone followed by an empty release point.
@@ -116,6 +111,16 @@ which release.
 
 ## Release
 
+### After the last epic
+
+Refresh `get_agenda`. Only a fresh `roadmap.current.close_action` for the
+current ordinary milestone permits
+`update_milestone(project, milestone_id, status="DONE", resolution=summary, as_model_lead=true)`.
+Never infer it from `ready_to_close`, `epic_tails`, `list_milestones` or a task
+response. Never retry a refusal manually. For a release, only on the fresh
+action in interactive `init` ask the owner whether it shipped. Never auto-close.
+Keep shared focus manual even at release.
+
 ### Merge condition
 
 Prepare work from a milestone after a release point on a separate branch. Merge it into the main branch only after the version bump of the release before it. If that release has no versioned units, closing its milestone at the release step before pushing the main branch counts as the bump.
@@ -175,15 +180,11 @@ when integrating its own work.
   freeze. Which units carry a version and how each is bumped follows the
   project's own rules (its instructions and memory). If none carry a version,
   closing the milestone before pushing main freezes the release instead.
-- A spec and a plan say which units the release of the epic raises — "the
-  release of this epic raises the CLI and the plugin" — and a spec or a plan
-  names no version number. The release step picks the number of every unit,
-  after the merge into the main branch, from the versions the main branch has
-  then: specs written side by side do not know which of them ships first, and
-  each would claim the same next number. A text an epic ships that runs a unit
-  through a version range (`<package>@^X.Y.Z`) writes the range of the next
-  release counted from the version the main branch has now; the release step
-  brings it to the number it picks.
+- A spec or plan says which units the release of this epic raises and
+  names no version number. The release step picks the number after the
+  merge into the main branch. Use the range (`<package>@^X.Y.Z`) of the
+  next release counted from the version the main branch has now. The
+  release step brings it to the number it picks.
 - With versioned units, bump first and close the milestone only after the actual
   release. Record the released version of every unit it raised in the resolution.
   Without versioned units, close at the release step before pushing main.
@@ -197,11 +198,9 @@ when integrating its own work.
 
 ## The user's decisions
 
-A number, a date, a make-up or an order the user named is carried out as
-written. A finding of your own that disagrees with it is no reason to
-recalculate silently and no reason to argue: if the user already spoke to that
-point, carry it out. Ask only when the user named no value; then show the fact
-and the options, and do everything else until the answer comes.
+Carry out the user's decisions on numbers, dates, scope and order.
+If your findings differ, do not silently recalculate or argue. For missing values give
+the facts and options, ask and continue independent work.
 
 ## The report to the user
 

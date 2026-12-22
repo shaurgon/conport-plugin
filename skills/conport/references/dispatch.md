@@ -23,7 +23,7 @@ Keep Final review with the lead under its existing rules.
   every role. Resolve any ambiguity before proceeding. A later reviewer
   brief cannot replace B.
 - **Ordinary dispatch.** Give the role P, N, R, the constraints, its action
-  and `npx -y conport@^0.22.0 journal get --task N --entry B -p P`.
+  and `npx -y conport@^0.23.0 journal get --task N --entry B -p P`.
   Leave the brief in the journal. Require `HEAD=<full result SHA>` first
   on report and fix. On review require `BRIEF=<B>` then `HEAD=<checked SHA>`.
   Omit DISPATCH. Use the selected subagent types below or give the client's
@@ -51,7 +51,7 @@ Keep Final review with the lead under its existing rules.
   every role, retain BRIEF on review and specify what to check in W in
   place of the range. Missing boundaries on code work require clarification.
 - **One result.** Sign as B directs and write one report, review or fix
-  via MCP or `npx -y conport@^0.22.0 journal add --task N --kind <kind> --author <signature> --body-file - -p P`.
+  via MCP or `npx -y conport@^0.23.0 journal add --task N --kind <kind> --author <signature> --body-file - -p P`.
   Add `--verdict approve` or `--verdict changes_requested` only on review,
   with reasons in the body. If the response is lost, check assignment and
   content in the journal before retrying. In Orca verify the ID E, then

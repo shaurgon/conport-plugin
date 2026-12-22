@@ -25,6 +25,16 @@ section. If neither copy is available, request the text and defer the dependent 
 
 ## Signals in init and get_agenda
 
+After closing the last epic refresh `get_agenda`. The model lead alone
+can receive `roadmap.current.close_action`. For a ready ordinary milestone
+use its fresh ID and a nonempty summary in
+`update_milestone(project, milestone_id, status="DONE", resolution=summary, as_model_lead=true)`.
+Without that action, report only. `ready_to_close`, `epic_tails`, task
+responses and `list_milestones` never supply permission. On
+`milestone_action_stale` read the roadmap again. Never retry a refusal
+manually. For a release, only interactive `init` may prompt a question
+to the owner about actual shipment. Unattended runs report releases only.
+
 Both responses carry two roadmap sections, and both are **omitted when empty** —
 a missing section means "nothing to show", not "unknown".
 
@@ -34,7 +44,7 @@ a missing section means "nothing to show", not "unknown".
   `null`), and `open_milestones_total`. Absent when the project has no open
   milestone at all. `epics` lists **only the open epics** of the current
   milestone — a DONE/CANCELLED epic is already delivered; the full rollup
-  (closed epics included) is in `list_milestones` / `get_milestone`.
+  (closed epics included) is in `list_milestones`.
 - **`epic_tails`** — open epics near closing, closest-to-closing first:
   `epic_id`, `title`, `milestone_id`, `closable`, `open_tasks` and a
   `suggested_action` prescribing the single next move. `closable=true` means

@@ -22,6 +22,11 @@ return it in the `roadmap` section.
   autonomous routine run has no owner to ask: the
   **conport-routine** skill overrides this rule with its own — unattached rows
   are fair game; later-milestone rows are not.)
+- After the last epic closes, refresh `get_agenda`. Only a fresh
+  `roadmap.current.close_action` authorizes automatic closure of the current
+  ordinary milestone with `as_model_lead=true`. Never retry a refusal manually.
+  For a release only interactive `init` can prompt the question to the owner.
+  Keep shared focus manual, even at release.
 - **Closing a milestone always carries `resolution`** — what was delivered
   (DONE) or why it was dropped (CANCELLED). The server logs a progress entry
   from it.
@@ -57,7 +62,7 @@ return it in the `roadmap` section.
 |---|---|
 | Show the roadmap | `list_milestones(project, include_closed?)` — milestones by `sequence`, each with its epics, `ready_to_close` and the current marker |
 | Plan a milestone / a release | `add_milestone(project, title, description?, sequence?, is_release?)` |
-| Rename, move, re-mark, close | `update_milestone(project, milestone_id, title?, description?, sequence?, is_release?, status?, resolution?)` |
+| Rename, move, re-mark, close | `update_milestone(project, milestone_id, title?, description?, sequence?, is_release?, status?, resolution?, as_model_lead?)` |
 | Attach / detach an epic | `add_task` / `update_task` with `milestone_id` (`0` detaches) |
 
 There is no separate attach tool: the epic's `milestone_id` **is** the

@@ -72,36 +72,24 @@ and returns the backfill to its start. It runs only on the user's word.
 
 See the [project model](https://conport.app/docs/projects/architecture-model.md) for document review and backfill.
 
-The model of the system: entities and their relations, made of portions —
-what one source says, a `spec` or `architecture` document (`doc-N`), a
-document of any type whose `model_role` is `structure` or `history`, or a part
-of the code (`code:<label>`). A refusal is an answer with its code and the one
-action to take. A document portion is checked against its document before it
-is submitted, by the reviewer `model-reviewer` on the user's side — its input
-collected by
-`npx -y conport@^0.17.0 arch review-input doc-N --portion <file> -o <dir>`,
-its role printed by `npx -y conport@^0.17.0 agent model-reviewer` — and
-submitted with its report in `review` (see the architecture-model page). A
-project that lived before its model fills it by the backfill procedure of the
-conport skill (see the architecture-model page): the roles
-through `update_document` (`model_role`), the state through `arch_backfill`,
-the decisions without an entity through `arch_status` (`unlinked_after`); no
-tool of its own builds the skeleton of the code:
-`npx -y conport@^0.17.0 arch suggest --json` proposes its units and their
-parts from git history and, with a `codegraph` index, the imports between the
-parts, and submits nothing.
-`npx -y conport@^0.17.0 arch check` in the repository root checks the anchors
-against the code and, on `main` or `master`, sends the facts of git with the
-outcome (`--no-git` sends none of them): the name of the branch, the dates of
-commits, the paths under the anchors of the model, the paths of the hot
-directories and of the units, the patterns of `arch.ignore` and the numbers of
-commits and of index nodes — no code, no commit message and no author.
-`npx -y conport@^0.17.0 arch withdraw --all` only reports every source of the
-project; with `--apply` it withdraws them all — run only on the user's word.
 A project that lived without ConPort at all — code and a git history, few
 documents or none — is connected by the onboarding procedure of the conport
 skill, which runs the backfill as one of its steps; `project_onboarding` keeps
 its state (see the project-onboarding page).
+
+Every `arch_status` row carries `revision` and `leased_until` (UTC ISO 8601
+or null). Actions describe possible remedies. Reading assigns no work.
+Shared teams also see `lead` (card or null) and `lead_is_caller` in status
+and successful backfill changes.
+
+The model lead controls backfill. Set `arch_backfill.assume_lead=true`
+only with explicit human consent to fill a vacancy and start `in_progress`.
+Never set it in background runs. It cannot replace another lead.
+`backfill_lead_required`, `backfill_led_by_other` and `model_debt_invalid`
+each return one `action` and empty `blockers`. For inventory submissions
+without an existing debt, set `arch_submit.as_backfill=true` beside
+`portion`. Other contributors get `backfill_led_by_other`. Ordinary work
+on one's own source remains available. Both flags default to false.
 
 See [project onboarding](./project-onboarding.md) for the steps that include backfill.
 
@@ -109,7 +97,11 @@ See [Model backfill](./model-backfill.md) for the procedure.
 
 ### arch_submit
 
-Submit the portion of a source.
+Submit the portion of a source. Ordinary submissions remain available to
+contributors. For inventory work without an existing debt, only the model
+lead submits with `as_backfill=true` beside `portion`. A different caller
+gets `backfill_led_by_other`. If a debt already exists, including a folded
+`no_portion`, use `arch_debt` instead (`model_debt_invalid`).
 
 ```
 mcp__conport__arch_submit({
@@ -140,6 +132,7 @@ mcp__conport__arch_submit({
 |-----------|------|----------|-------------|
 | project | string | yes | Project handle or name |
 | portion | object | yes | `source` (`doc-N`, `code:<label>`, or `code:<root>:<label>` in a project with roots), `entities`, `relations`, `dismissed`, `scenarios`, `review`, `fingerprint` (a code portion: the smallest root commit of its repository; the first one binds the root, another one is refused `root_repo_mismatch`) |
+| as_backfill | boolean | no | Inventory submission by the lead. Defaults to false. |
 
 An entity: `name`, `type` (required for a new one), `action` (introduced \|
 changed \| removed \| replaced \| mentioned), `block` (a block ULID of the
@@ -314,7 +307,7 @@ mcp__conport__arch_sources({
 |-----------|------|----------|-------------|
 | project | string | yes | Project handle or name |
 
-**Returns:** `sources` (`source`, `kind`, `document_id`, `title`, `author`,
+**Returns:** `sources` (`source`, `kind`, `root`, `document_id`, `title`, `author`, `submitted_by`, `submitted_by_state`,
 `submitted_at`, `stale` — a block the portion claims changed or is gone, or
 the document has a new block,
 `review` — the summary of the reviewer's report of the current submission:
@@ -324,7 +317,13 @@ without one).
 
 | Tool | Required params | Notes |
 |---|---|---|
-| `arch_sources` | — | Every portion, with `stale` (a block the portion claims changed or is gone, or the document has a new block) and `review`: the summary of its report (`reviewer`, `model`, `found`, `fixed`, `dismissed`, `recheck`, `at`), or `null` when it was submitted without one |
+| `arch_sources` | — | Every portion. The last person to submit or resubmit it may differ from its creator. `submitted_by` is their current card (`handle`, `email`, `former_member`) when `submitted_by_state` is `user`, otherwise null (`deleted`, `system` or `unknown`). The compatibility label `author` is `user` (including deleted), `system` or `unknown`. `stale` flags a changed or missing claimed block or a new document block. `review` summarizes the report (`reviewer`, `model`, `found`, `fixed`, `dismissed`, `recheck`, `at`) or is `null` without one |
+
+`submitted_by` is the current card (`handle`, `email`, `former_member`) of the
+last person to submit or resubmit the portion, who may differ from its creator.
+Only `submitted_by_state=user` has a card. For `deleted`, `system` and `unknown`
+the card is null. The compatibility label `author` is `user` (including deleted),
+`system` or `unknown`.
 
 ### arch_names
 
@@ -502,8 +501,11 @@ The `root` filter is optional, as shown in the parameter table.
 
 ### arch_status
 
-List the debts of the model, each with the one action to take, and the
-backfill of the model.
+Inspect all debts and the backfill. Each `action` describes a remedy and
+assigns no work. Each row includes `revision` and `leased_until` (UTC ISO
+8601 or null). Shared teams also see `lead` (card or null) and `lead_is_caller`.
+`npx -y conport@^0.23.0 arch status` shows the same diagnostics, including busy groups
+and individual rows folded into backfill progress in `init`.
 
 ```
 mcp__conport__arch_status({
@@ -621,7 +623,96 @@ roots, with the `root` of its source), `anchor_status`
 |---|---|---|
 | `arch_scenario` | `scenario_id` | A scenario with its source (with the summary of its `review`, or `null`), its participants, states or nodes and its steps, each entity with its state and stage; `scenario_not_found` when the project has none |
 
+### arch_model_lead
+
+With your person's consent, call `arch_model_lead(project, expected_lead, take_over=false)`
+to become the lead across all roots. Pass the current lead's handle from
+`arch_status`, or the string `none` for a vacancy. Set `take_over=true` only
+with explicit approval to replace that person. The caller alone can take
+the role. The answer contains `project`, `lead_is_caller`, `changed` and,
+in shared teams, `lead` (handle, email, former_member). The private owner
+already leads. A repeated claim keeps active leases.
+Changing leads clears leases across all roots. If the holder changes,
+confirm again with the person. CLI equivalents are `npx -y conport@^0.23.0 arch lead --expected none`
+for a vacancy and `npx -y conport@^0.23.0 arch lead --expected <handle> --take-over`
+for an explicitly approved replacement.
+
+```
+mcp__conport__arch_model_lead({
+  project: <project>,
+  expected_lead: "none",
+  take_over: false
+})
+```
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| project | string | yes | Project handle or name |
+| expected_lead | string | yes | The current lead's handle from `arch_status`, or `none` for a vacancy |
+| take_over | boolean | no | True only with explicit consent to replace that lead. Defaults to false. |
+
+**Refusals** include `invalid_expected_lead` (correct the handle),
+`model_lead_changed` (read status again), `model_already_led` (ask for
+consent) and `project_not_found` (check the address).
+
+| Tool | Required params | Notes |
+|---|---|---|
+| `arch_model_lead` | `expected_lead` | Claim the role for yourself with consent. Pass the current handle or the string `none` for a vacancy. Set `take_over=true` only with approval to replace that lead. Returns `project`, `lead_is_caller`, `changed` and, in shared teams, `lead` (handle, email, former_member). Repeating keeps leases. Private owners already lead. Correct `invalid_expected_lead`, reread status on `model_lead_changed` and ask for consent on `model_already_led`. |
+
+### arch_debt
+
+Only the model lead reserves work. Use `arch_debt(project, op, debt, lease_token?, portion?)`.
+Copy exactly `kind`, `subject`, `root` (including null) and `revision`
+from one status row into `debt`. For an existing debt, including a folded
+`no_portion`, use `arch_debt` or `POST /projects/{project}/arch/debt-lease`.
+Every success includes `project` and `debt`. Send only the extra fields
+listed below.
+
+```
+mcp__conport__arch_debt({
+  project: <project>,
+  op: "take",
+  debt: {kind: "no_portion", subject: "doc-N", root: null, revision: "<revision from arch_status>"}
+})
+```
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| project | string | yes | Project handle or name |
+| op | string | yes | take \| renew \| release \| submit |
+| debt | object | yes | `kind`, `subject`, `root` and `revision` copied from one `arch_status` row |
+| lease_token | string | no | The token `take` returned; required by renew, release and submit |
+| portion | object | no | The portion of `submit` |
+
+| op | Extra inputs | Additional result |
+|---|---|---|
+| take | none | `lease_token` (returned once), `expires_at` (UTC, 15 minutes) |
+| renew | `lease_token` | `expires_at` in UTC |
+| release | `lease_token` | `released` (false on mismatch) |
+| submit | `lease_token`, `portion` with `source` and usual review rules | `result` of submission, `released=true` |
+| check (REST only) | `lease_token`, `check` (AnchorCheckIn) | `result` of anchor check, `released=true` |
+
+Keep the token private: never put it in a portion, review, report or log.
+Never retry a protected write without its lease.
+Only `check_stale` accepts a check, in its exact root. A submission must
+name a source affected by its debt. Follow [Reserving a repair](model-debts.md#reserving-a-repair)
+for renewals, recovery and passing a private lease file to the CLI.
+
+**Refusals** use `{error, message, context}` (REST wraps this in `detail`).
+Check the address on `project_not_found` (404). On `model_debt_invalid`
+(422), correct the key, the operation or the source. Skip work on
+`model_lead_required` or `model_debt_busy` (409). Read status again on
+`model_debt_changed` or `model_debt_lease_lost` (409). The usual portion,
+review and root checks still apply.
+
+| Tool | Required params | Notes |
+|---|---|---|
+| `arch_debt` | `op`, `debt` | Only the lead can reserve a revision. Copy exactly `kind`, `subject`, `root` (including null) and `revision` from status. Operations above. |
+
 ### arch_backfill
+
+For `PUT /api/v1/projects/{project}/arch/backfill` use the operation shown
+by `npx -y conport@^0.17.0 api arch --help` with the same fields.
 
 Move the backfill of the model — its filling from the documents the project
 already has — to a new state.
@@ -637,6 +728,13 @@ mcp__conport__arch_backfill({
 |-----------|------|----------|-------------|
 | project | string | yes | Project handle or name |
 | state | string | yes | in_progress \| completed \| declined |
+| assume_lead | boolean | no | Only for `in_progress`, with explicit human consent to take a vacancy and start. Defaults to false. |
+
+Only the lead controls backfill. Never set `assume_lead` in a background
+run. It cannot replace another lead. Shared teams also receive `lead` and
+`lead_is_caller`. On `backfill_lead_required`, wait for consent. On
+`backfill_led_by_other`, leave the work to the lead. On `model_debt_invalid`,
+correct the flag. Each has one `action` and empty `blockers`.
 
 `in_progress` starts the backfill from any state, right after the inventory of
 the documents is approved and their roles are written. `completed` closes it,

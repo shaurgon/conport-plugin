@@ -71,6 +71,11 @@ for a `missing` report.
 
 ### When to submit a portion
 
+The ordinary submissions below cover your own delivery. For a debt,
+follow [Reserving a repair](model-debts.md#reserving-a-repair) before
+reading sources. For inventory work follow [the pass](model-backfill.md#step-3-pass).
+Those procedures govern the write even when using this page to draft a portion.
+
 - **A spec gets its plan.** Once the plan of a `spec` document is imported,
   review the spec's portion and submit it with its `review`. A spec still
   changes while it is written and checked; it settles when its plan is
@@ -100,9 +105,8 @@ for a `missing` report.
 with a new body, `update_block`, `insert_block` and `delete_block` on a
 document that has a portion carries `model_portion` when the portion is
 stale after the edit, or when the edit changed blocks the portion does not
-claim; otherwise the key is not there. On REST the `PUT` of a document
-and the writes of a block carry it too; the `DELETE` of a block answers 204
-without it, and the debt `portion_stale` shows what it did.
+claim. REST carries the same hint when applicable, including on block
+`DELETE` (200 with JSON containing `ulid` and `document_hash`).
 
 - `{"stale": true, "blocks": [...], "action": ...}` — the portion is stale
   now: a block it claims changed or is gone, or the document has a new block;

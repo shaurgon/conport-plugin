@@ -9,7 +9,10 @@
 The `conport` skill produces a compact dashboard by chaining three MCP calls:
 
 1. `mcp__conport__init` — returns `product_context`, `active_context`,
-   `recent_decisions`, stats, and active tasks. In a shared team it also
+   `recent_decisions`, stats, and active tasks. In `active_context`,
+   `current_focus` is your own task in progress, absent when you have none,
+   and `project_focus` is the focus of the whole project, which people set by
+   hand. In a shared team `init` also
    returns `me` (who you are), `backlog.mine` (your open tasks) and
    `in_progress_by_others` (what other people lead right now).
 2. `mcp__conport__list_tasks` with `status: "IN_PROGRESS,REVIEW"` to surface
@@ -27,7 +30,10 @@ assignees: every task there is yours.
 ```
 [CONPORT] <project> (<handle>) · <n> decisions · <n> patterns
 
-Focus
+Your focus
+  task-<id> — Payment form validation
+
+Project focus
   Checkout redesign: cart and payment form in review …
 
 Mine

@@ -97,7 +97,7 @@ test('route and section boundaries ignore fenced examples and siblings', () => {
 
 test('real document and search tables determine operations', () => {
   const doc = read('documents', 'Documentation')
-  const facts = { action: 'edit', document_id: 8, doc_type: 'note' }
+  const facts = { action: 'edit', project: 'demo', document_id: 8, doc_type: 'note' }
   const invoke = (name, args) => {
     if (name === 'list_blocks') return { blocks: [{ block_ulid: 'returned' }] }
     assert.equal(args.block_ulid, 'returned')
@@ -120,7 +120,7 @@ test('real document and search tables determine operations', () => {
 
 test('reading a known block needs no surgical-edit prerequisite', () => {
   const doc = read('documents', 'Documentation')
-  const facts = { action: 'read', document_id: 8, block_ulid: 'known' }
+  const facts = { action: 'read', project: 'demo', document_id: 8, block_ulid: 'known' }
   for (const section of [doc, doc.replace(/^.*pick ulids.*$/m, '')]) {
     const result = runSection(section, facts, () => ({}))
     assert.deepEqual(result.calls, ['get_block'])
@@ -130,7 +130,7 @@ test('reading a known block needs no surgical-edit prerequisite', () => {
 
 test('the object and rejected change in the document rule control the prohibition', () => {
   const doc = read('documents', 'Documentation')
-  const facts = { action: 'edit', document_id: 8, doc_type: 'spec', change_kind: 'substantive' }
+  const facts = { action: 'edit', project: 'demo', document_id: 8, doc_type: 'spec', change_kind: 'substantive' }
   const invoke = () => ({ blocks: [{ block_ulid: 'returned' }] })
   const changed = doc.replace('`substantive`', '`rewrite`')
   assert.deepEqual(runSection(changed, facts, invoke).writes, ['update_block'])
@@ -143,7 +143,7 @@ test('the object and rejected change in the document rule control the prohibitio
 
 test('unparsed restrictions cannot disappear from a prohibition or a table cell', () => {
   const doc = read('documents', 'Documentation')
-  const facts = { action: 'edit', document_id: 8, doc_type: 'spec', change_kind: 'substantive' }
+  const facts = { action: 'edit', project: 'demo', document_id: 8, doc_type: 'spec', change_kind: 'substantive' }
   for (const altered of [
     doc.replace('claims either.', 'claims either, unless the spec is a draft.'),
     doc.replace('claims either.', 'claims either. Only for approved specs.'),

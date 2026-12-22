@@ -41,7 +41,7 @@ and the input on the anchor route, the bridge's import writes nothing and asks n
 the prescription is the CLI command itself:
 
 ```
-  Сделай сейчас: npx -y conport@^0.22.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле.
+  Сделай сейчас: npx -y conport@^0.23.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле.
 ```
 
 On the pulled route the order is fixed: the sidecar is read first, and with no usable
@@ -241,8 +241,8 @@ the missing-tasks item names the CLI instead of the bridge's import (see
 `## Overlay mode`):
 
 ```
-    1. npx -y conport@^0.22.0 plan import <plan_path> --epic <M> -p <project> [--team-id <team>], затем
-       npx -y conport@^0.22.0 plan pull <M> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле
+    1. npx -y conport@^0.23.0 plan import <plan_path> --epic <M> -p <project> [--team-id <team>], затем
+       npx -y conport@^0.23.0 plan pull <M> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле
 ```
 
 **The fix-round item prescribes finishing the round and nothing else.** An item that also
@@ -280,7 +280,7 @@ With the overlay on, the prescription line is the CLI command instead of the bri
 which writes nothing then:
 
 ```
-  Сделай сейчас: npx -y conport@^0.22.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле.
+  Сделай сейчас: npx -y conport@^0.23.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле.
 ```
 
 `doc-N` is the spec's document — the plan's paired design file's `conport-spec` anchor when it
@@ -298,7 +298,7 @@ header line is omitted. The reason line names the case actually found, one of th
 [superpowers-conport finish]
   план: <plan_path> — RELEASE BLOCKED
   файл <plan_path>.conport.json <не найден | не читается | без epic_id> — план не выгружен из ConPort
-  Сделай сейчас: npx -y conport@^0.22.0 plan pull <target>, затем повтори finish на выгруженном файле.
+  Сделай сейчас: npx -y conport@^0.23.0 plan pull <target>, затем повтори finish на выгруженном файле.
 ```
 
 `<target>` is filled from the first source that has it:

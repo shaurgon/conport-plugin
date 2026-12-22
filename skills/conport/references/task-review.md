@@ -18,7 +18,7 @@ For a handoff, read [Dispatch from the journal](dispatch.md#dispatch-from-the-jo
 | Done / Finished | `update_task` → DONE **with `resolution=...`** (see below) |
 | Cancelled | `update_task` → CANCELLED **with `resolution=...`** (why dropped; allowed from REVIEW too) |
 | Blocked | `update_task` → BLOCKED (never from REVIEW) |
-| Milestone finished | `update_milestone` → DONE **with `resolution=...`** (all its epics must be closed first) |
+| Closing a milestone after all its epics close | `update_milestone` → DONE **with `resolution=...`**. Manual only on explicit user request or at the release step. Automatic only for an ordinary milestone with a fresh `roadmap.current.close_action` and `as_model_lead=true`. |
 | Milestone dropped | `update_milestone` → CANCELLED **with `resolution=...`** (why it left the roadmap) |
 
 For the close in this table, see [Closing tasks](#closing-tasks).

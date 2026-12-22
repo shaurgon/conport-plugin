@@ -65,7 +65,7 @@ then the current milestone, then the rest; within each group, effective
 priority then most recently updated; an open Bug goes first among the children
 of its epic and lifts neither itself nor its epic here), `stats` (`tasks_todo`, `tasks_in_progress`,
 `tasks_review` among them), `active_context`
-(`current_focus`, `open_questions`), `recent_progress` (last 5 `log_progress`
+(`current_focus`, `project_focus`, `open_questions` when present), `recent_progress` (last 5 `log_progress`
 entries), `instructions` and `summary`.
 Conditional sections: `questions` (with `questions=true`, up to three — see
 below), `reconciliation` when stale IN_PROGRESS tasks are
@@ -80,18 +80,42 @@ the project has them;
 `review_tasks` (`id`, `title`, `priority` of the tasks waiting in REVIEW, most
 recently updated first, snoozed ones left out) only when some task waits — and
 then `instructions` carries "Review: N task(s) await a reviewer — have them
-reviewed before taking new work"; `arch` (the debts of the project model:
-`total` and up to five `debts`, each `kind`, `subject`, `detail` and the one
-`action` — see *Project model*) only when the model owes work — and then
-`instructions` carries "Model debts: N — take the action of each debt in
-`arch`; `arch_status` lists them all"; `arch.backfill.required` is true when
-the project has documents or decisions but no model — except a project whose
-backfill is `completed` with no portion; one portion makes the model required
-again: search runs without it, filling it is required, and a session with a person gets a line in
-`instructions` that opens with `Model required:` — except while the backfill
-runs, which one session leads; `backlog.top` rows carry `milestone_id` and the
+reviewed before taking new work". `backlog.top` rows carry `milestone_id` and the
 current milestone's rows float up.
-Top-5 excludes subtasks of active epics so
+
+**Personal focus.** `active_context.current_focus` shows `task-N — title`
+for the caller's most recently started or assigned unsnoozed IN_PROGRESS
+task across all roots and levels. A private owner also sees unassigned work.
+A takeover counts even without a status change. Edits and renewals do not.
+Only this personal value can appear in the summary. Without a task, user
+or successful lookup, omit it. `active_context.project_focus` holds the
+saved shared `current_focus` when present. Never copy either key back.
+
+**Model.** The model lead receives `arch` with `backfill`, `total` and
+up to five free `debts` (`kind`, `subject`, `root`, `revision`, `detail`,
+`action`). Shared leads also see `lead` and `lead_is_caller=true`.
+The private owner leads implicitly. The count includes busy rows after
+folding, so the list can be empty. Reserve with [arch_debt](tools-model.md#arch_debt)
+before acting. `arch.backfill.required` flags documents or decisions
+without a model, except after an empty completed backfill. Prompt only
+with a person and supported tools outside ongoing onboarding or backfill.
+
+Other members receive `model_lead` with `debts_total` and `lead` (a card
+with `handle`, `email`, `former_member` or null for a vacancy). Report
+the count and email or handle only, even above five. A service caller
+gets only the count. Both sections can be absent, including on read failure.
+`onboarding` independently gives `state`, `offer` and `lead_is_caller`
+when offered or started. With a person, all clients except Claude.ai can
+get an onboarding line in `instructions` with an offer, a resume prompt
+or notice that someone else leads onboarding.
+
+**Milestones.** Everyone can see `roadmap.current.ready_to_close`.
+Only the lead gets `roadmap.current.close_action` when ready. An ordinary
+milestone requires [protected closure](tools-tasks.md#update_milestone).
+For a release only interactive `init` can prompt the agent to ask the owner
+whether it shipped. `questions=false` suppresses human prompts.
+
+**Backlog.** Top-5 excludes subtasks of active epics so
 you see roots + orphans; `effective_priority` rolls up the most-important
 priority across direct children (priority is industry-standard 1-5 where
 1=critical and 5=idle, so "most important" = the smallest number).
@@ -127,10 +151,13 @@ brief `citation_check` described under `get_decision`, even with
 **`questions`.** Knowledge-base gaps are resolved by the server's daily pass; a gap only a person can decide becomes a question.
 Each one carries `id`, `gap_type`, `text` (English, with the names filled in),
 `options` (2–3, each `key`, `label` and `effect` — what the server does on that
-answer) and `default` (the `key` taken when nobody answers). Ask the user each
+answer) and `default`. For `model_lead_vacant` ignore that field. The offer
+is personal, once per vacancy, without a timer or automatic answer.
+Ask the user each
 one, in their language, before the work starts, and pass the choice to
-`answer_question`; a question left unanswered gets no call. A question handed
-out twice without an answer is settled by its default.
+`answer_question`; a question left unanswered gets no call. An ordinary gap handed
+out twice without an answer is settled by its default. For a stale open
+question, see *answer_question* before asking about removal.
 
 For `gap_type=cancelled_epic_portion`, `questions[]` groups cancelled epics
 into one question per spec with a model portion. Specs already marked
@@ -169,7 +196,7 @@ pins one of your teams and the prefix names another.
 
 | Tool | Required params | Notes |
 |---|---|---|
-| `init` | `name` | Load a project; `name` takes any project address, the handle included (`create_project` makes a new one). Returns `project` (the handle), `name`, `canonical_name`, `team`, `recent_decisions`, `backlog`, `stats` (with `tasks_review`; `backlog` carries `total_review`), `review_tasks` (the tasks waiting in REVIEW — only when there are some, with an instruction to have them reviewed before new work), `active_context`, `recent_progress`, `instructions`, `questions` (up to three, with `questions=true` — the default; see the gaps page), `reconciliation` when stale IN_PROGRESS tasks exist, `roadmap` / `epic_tails` when the project has them (see the roadmap page), `arch` — the debts of the project model, `total` and up to five, each with its one action — when the model owes work (see the architecture-model page), and `onboarding` — `state`, `offer` and `lead_is_caller` — when the onboarding of the project has started, completed or been declined, or the project is offered it (see the project-onboarding page). A session with a person, from any client but Claude.ai, gets one line about the onboarding in `instructions`: the offer to connect the project (only when `skill_id`/`skill_version` name a conport skill that has the onboarding procedure), the resumption for its lead, or "led by another member of this team" for another member; while the onboarding runs, no line says the model is required. Pass `questions=false` in a run with no person at it — a subagent, a routine: no question is returned or marked as asked, and `instructions` carries no warning that filling the project model is required (the key `arch.backfill.required` stays). `arch.backfill.required` is true when the project has documents or decisions but no model: search runs without it, filling it is required, and a session with a person gets a line opening with `Model required:` — except while the backfill runs, which one session leads. Optional `skill_id`/`skill_version`/`client_type` opt into skill-update notices. In a shared team `init` is the caller's view of the work (see the task hierarchy page): `me` — the caller's `handle`, `email`, `former_member` and `role` (absent for a call with no user); `backlog.mine` — the caller's open tasks whatever their epic, IN_PROGRESS and REVIEW first, then TODO and BLOCKED, up to 10; `backlog.total_others` — the number of open tasks of other people; `backlog.top` without other people's roots (someone else's epic drops out with its children); `reconciliation.stale_tasks`, `review_tasks` and `epic_tails` holding only the caller's own and free tasks; and `in_progress_by_others` — `id`, `title` and `assignee` of other people's tasks in IN_PROGRESS, the newest first, up to 10, for information only, when there are some. The `backlog` totals stay project-wide. In a Private Team none of these keys is given and nothing is filtered. `root` — the root of the session, a name among the roots of the project (`root_not_found` otherwise): the answer carries `root` and `roots` (the roots of the project), the debts of that root come first, and `backlog.top` keeps that root's tasks and the tasks without a root. A project of several roots called without `root` is loaded too, and `instructions` asks to set `root` in .conport.json |
+| `init` | `name` | Load a project by handle or name. The caller sees personal `current_focus`, shared `project_focus` and, when applicable, either `arch` for the lead or informational `model_lead`. `onboarding` has its own `state`, `offer` and `lead_is_caller`. Use `questions=false` unattended. See the fields and filters above for backlog, roots, review and roadmap. |
 
 See [gaps](https://conport.app/docs/projects/gaps.md), [roadmap](https://conport.app/docs/projects/roadmap.md), [project model](https://conport.app/docs/projects/architecture-model.md), [project onboarding](./project-onboarding.md) and [task hierarchy](https://conport.app/docs/projects/task-hierarchy.md) for the corresponding parts of the `init` response.
 
@@ -447,9 +474,10 @@ mcp__conport__update_product_context({
 
 ### update_active_context
 
-Update a single active context field. `current_focus` is usually managed
-automatically — it snaps to the task you move to IN_PROGRESS and clears when
-that task leaves IN_PROGRESS (for REVIEW too), so manual writes are rarely needed.
+Manually change one shared field. Write `current_focus` only for an agreed
+change in project direction, including at release. Task status and assignment
+never write this field. Context history and REST retain its stored name.
+Never write either focus key back from `init`.
 `open_questions` is the free-form human field for pending questions.
 
 ```
@@ -470,7 +498,7 @@ mcp__conport__update_active_context({
 
 | Tool | Required params | Notes |
 |---|---|---|
-| `update_active_context` | `field`, `value` | `field`: current_focus \| open_questions. `current_focus` is usually auto-managed (snaps to the IN_PROGRESS task). |
+| `update_active_context` | `field`, `value` | Manual shared `current_focus` or `open_questions`. |
 
 ### context_history
 
@@ -586,8 +614,34 @@ call `update_decision` again with the same `entities`.
 Retire a decision whose premise no longer holds and that has **no**
 replacement — sets `currency` to `deprecated`. When there *is* a replacement,
 create the new decision instead and connect the two with
-`link_items` using `link_type: "supersedes"`; that path annotates the old one
+`link_items` using `relationship: "supersedes"`. That path annotates the old one
 as `superseded` and keeps the trail readable.
+
+**Consent for a current decision**
+
+Before deprecating a decision, replacing it or changing a link to
+`supersedes`, reread the **target** with `get_decision`. In the CLI use
+`npx -y conport@^0.17.0 api decisions get --project <project> --decision_id <N>`
+(`GET /api/v1/projects/{project}/decisions/{decision_id}`). Creating the
+replacement with `sync_decision` still requires this check. For
+`currency=current`, use the creator's `author_state` and `author_is_caller`.
+
+| Creator | Action |
+|---|---|
+| `author_is_caller=true` | Proceed without asking |
+| Other or former member | Ask your person first |
+| `deleted` | Explain that the account was deleted and ask |
+| `system` | Name the system and proceed without asking |
+| `unknown` (including unsigned records and older servers) | Proceed only if `init.team.kind="private"` is confirmed. Ask in shared or unconfirmed teams |
+
+When asking, give the author's email or `handle`, or explain why the name
+is unavailable. Show the decision number, its content, the reason for the
+change and the exact action. Wait for explicit consent from your person
+before writing. On refusal, skip the action. If the target changes, ask again
+about the new facts. Without a person (`questions=false`), for any action
+that needs consent, skip and report the decision number, action and reason
+in the run summary. Do not create a question in ConPort. After acting,
+name the affected author from the response.
 
 ```
 mcp__conport__deprecate_decision({
@@ -604,14 +658,15 @@ mcp__conport__deprecate_decision({
 | reason | string | yes | Why it is retired |
 
 **Returns:** a slim echo — `id`, `tags`, `summary` — plus `currency`
-(`deprecated`), `deprecated_at` and `deprecation_reason`.
+(`deprecated`), `previous_currency`, `deprecated_at`, `deprecation_reason`,
+`author`, `author_state` and `author_is_caller`.
 
 **Refusals:** `not_found` for an unknown decision, `invalid_request` when
 `reason` is empty.
 
 | Tool | Required params | Notes |
 |---|---|---|
-| `deprecate_decision` | `decision_id`, `reason` | Retire a decision with no replacement (`currency` → `deprecated`). If there IS a replacement, link the new one with `link_items(link_type="supersedes")` instead |
+| `deprecate_decision` | `decision_id`, `reason` | Check consent above. Retire a decision with no replacement. Returns `previous_currency`, `currency` (`deprecated`) and creator fields. If there IS a replacement, link the new one with `link_items(relationship="supersedes")` instead |
 
 For a replacement, pass `relationship: "supersedes"` to [link_items](tools-knowledge.md#link_items). The returned edge calls this field `link_type`.
 
@@ -634,13 +689,15 @@ mcp__conport__reactivate_decision({
 | decision_id | integer | yes | Per-project decision ID |
 
 **Returns:** a slim echo — `id`, `tags`, `summary` — plus the recomputed
-`currency` and `deprecated_at` (now `null`).
+`currency`, `deprecated_at` (now `null`), `author`, `author_state` and
+`author_is_caller`. Name the affected creator. Check consent again before
+retiring or superseding a reactivated decision.
 
 **Refusals:** `not_found` for an unknown decision.
 
 | Tool | Required params | Notes |
 |---|---|---|
-| `reactivate_decision` | `decision_id` | Clear the deprecation marker; `currency` recomputes |
+| `reactivate_decision` | `decision_id` | Clear the deprecation marker. Returns the recomputed `currency` and creator fields |
 
 ### list_decisions
 
@@ -752,7 +809,13 @@ you cannot verify.
 
 | Tool | Required params | Notes |
 |---|---|---|
-| `get_decision` | `decision_id` | Full body incl. tags + currency; read before `update_decision` |
+| `get_decision` | `decision_id` | Full body, tags, currency and creator. Read before editing, retiring or replacing |
+
+`author` is the creator's current card (`handle`, `email`, `former_member`).
+`author_is_caller` compares people across keys. Both are null when
+`author_state` is not `user`. Before retiring or replacing this decision
+apply the consent table under `deprecate_decision`. Use `item_history` for
+later edits, renewed currency or deletions. Follow pages or assemble parts.
 
 ### delete_decision
 

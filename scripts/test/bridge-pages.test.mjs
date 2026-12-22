@@ -30,7 +30,7 @@ test('bridge entry selects the mode and write boundary before the first action',
   assert.doesNotMatch(start, /mcp__conport__\w+\(/)
   assert.match(audit, /Never run the prescription/)
   assert.match(flat(readSection(start, 'File import')), /After step 4, complete step 4\.5 before step 5/)
-  assert.match(flat(readSection(start, 'Post-write verification (Claude.ai quirk)')), /Reconcile any uncertain write before retrying/)
+  assert.match(flat(readSection(start, 'Post-write verification (Claude.ai quirk)')), /compare the text and any result hash.*Never resend the old payload/)
   const routes = flat(readSection(start, 'References'))
   assert.ok(routes.includes('Read the installed reference for the topic. Without that file, open its published copy.'))
   assert.ok(routes.includes('If neither copy is available, ask for the missing text before any dependent write.'))
@@ -42,14 +42,14 @@ test('overlay import only prints the command with the original project and team'
   assert.match(flat(answer), /writes nothing\*\* — no ConPort call, no file edit, no anchor/)
   assert.match(flat(answer), /Use the supplied project before the local settings/)
   assert.match(flat(answer), /project part in `-p` and the team in `--team-id`, preserving an explicit team flag/)
-  assert.match(flat(answer), /Repeat the same command on retry\. Stop before step 1, including `init`/)
+  assert.match(flat(answer), /Never automatically replay the command\. Stop before step 1, including `init`/)
   assert.match(answer, /`spec_required`/)
   const [team, project] = 'sample/team project'.split('/')
   const command = answer.match(/^npx .*$/gm)
   assert.equal(command.length, 1)
   assert.equal(command[0].replace('-p <project>', "-p '" + project + "'")
     .replace('[--team-id <team>]', "--team-id '" + team + "'"),
-    "npx -y conport@^0.22.0 plan import <plan> --spec doc-N --milestone <id> -p 'team project' --team-id 'sample'")
+    "npx -y conport@^0.23.0 plan import <plan> --spec doc-N --milestone <id> -p 'team project' --team-id 'sample'")
 })
 
 test('file import verifies the pair before writing and keeps the plan in git', () => {

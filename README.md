@@ -6,7 +6,7 @@ and skills work across many clients.
 
 ## What it ships
 
-- **MCP server `conport`** — HTTP transport → `https://api.conport.app/mcp/`, Bearer auth. 89 tools (decisions, tasks, patterns, documents, links, search, the project model).
+- **MCP server `conport`** — HTTP transport → `https://api.conport.app/mcp/`, Bearer auth. 91 tools (decisions, tasks, patterns, documents, links, search, the project model).
 - **Skills** (plain `SKILL.md`, portable)
   - `conport` — session context management (`init`, `search`, `log_progress`, `sync_decision`, …); files a public GitHub issue here when ConPort itself has a defect, lacks a capability or gives a refusal that says nothing to act on ([docs/use-cases/agent-issues.md](./docs/use-cases/agent-issues.md))
   - `conport-routine` — one iteration of a periodic backlog cycle: agenda, housekeeping, ready tasks, run digest
@@ -100,7 +100,7 @@ to the project's instructions (`CLAUDE.md` or `AGENTS.md`):
 `Specs and plans of this project live in ConPort — follow the ConPort Superpowers overlay`.
 The rules are [skills/conport/references/superpowers-overlay.md](./skills/conport/references/superpowers-overlay.md);
 they call the `conport` CLI, which takes the project from `.conport.json` from
-0.11 on: `npx -y conport@^0.22.0`. The CLI does not see the plugin's `api_key`:
+0.11 on: `npx -y conport@^0.23.0`. The CLI does not see the plugin's `api_key`:
 it needs `CONPORT_API_KEY` in the environment or the key alone in
 `~/.config/conport/conport.key`.
 
@@ -110,7 +110,7 @@ it needs `CONPORT_API_KEY` in the environment or the key alone in
 | `plan import <file> --spec doc-N --milestone <id>` | Stores a `plan` document, creates its epic in the chosen milestone and files one task per `### Task N:` section |
 | `plan import <file> --epic <id> [--spec doc-N]` | Uses the existing epic and its single linked spec, or an explicitly supplied matching spec |
 | `plan pull <epic\|doc-N> [-o <file>] [--force]` | Writes the plan with its finish tail to a local file (default `.superpowers/plans/doc-M.md`) |
-| `superpowers migrate [--apply]` | Moves the specs and plans the bridge had half-imported into ConPort documents; without `--apply` it only reports |
+| `superpowers migrate [--apply] [--expected_hash doc-N=<hash>]...` | Preview first. For replacements without a verified base, compare each file with its raw document in the selected project and repeat the verified pairs on preview and apply. |
 | `superpowers relink [--apply]` | Turns the `Spec:` and `Plan:` lines earlier imports wrote into task descriptions into graph links (plan `clarifies` task, plan `derived_from` spec) and removes the lines; without `--apply` it only reports |
 
 `--force` overwrites a local file edited since it was written, discarding the
@@ -123,13 +123,20 @@ Every import, even after `plan pull`, reads a `spec` in the same project
 before writing. The CLI checks `--spec` first, then the epic's single spec,
 then `spec_doc_id` from `<file>.conport.json`. Resolve multiple or conflicting
 specs first. A missing, malformed, deleted or wrong-type sidecar reference
-cannot confirm a spec. Refusal leaves the server and files unchanged.
+cannot confirm a spec. A failed spec check leaves the server and files unchanged.
+
+Keep the `<file>.conport.json` from `plan pull` with its source `document_hash`.
+After a conflict or uncertain write, preserve the draft and any `partial`
+sidecar. Compare the raw plan, markers, tasks and links before resuming.
+If the base changed, pull a fresh copy and carry over only missing work.
+Never replay an old write with a new hash.
 
 - On `spec_required` for an existing epic, link the spec to that epic with
   `clarifies` and retry. After an interrupted import with only the plan
-  linked, retry with `--epic <id> --spec doc-N` to finish the same import.
+  linked, verify the saved work first, then use `--epic <id> --spec doc-N`
+  to finish the same import.
 - On `spec_required` for a new epic, run
-  `npx -y conport@^0.22.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>`.
+  `npx -y conport@^0.23.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>`.
   Keep the original project, team and any chosen milestone. Omit the
   brackets and, if no team was specified, the team option. The CLI prints
   its own exact version in the retry. This check comes before `milestone_required`,

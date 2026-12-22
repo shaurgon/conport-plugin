@@ -201,18 +201,14 @@ test('finish compares the sidecar with the project of the settings, not with the
   assert.match(resolve, /`ConPort project:/)
 })
 
-const CLI_021 = new Set([
-  'README.md',
-  'docs/agents.md',
-  'docs/install/claude-code.md',
-  ...BRIDGE,
-])
+const CLI_021 = new Set(['docs/install/claude-code.md'])
+const CLI_022 = new Set(['README.md', 'docs/agents.md', ...BRIDGE])
 
 test('every npx conport recipe names the CLI range required by its guide', () => {
   const wrong = []
   let seen = 0
   for (const name of REWRITTEN) {
-    const expected = CLI_021.has(name) ? 'npx -y conport@^0.22.0' : 'npx -y conport@^0.17.0'
+    const expected = CLI_022.has(name) || CLI_021.has(name) ? 'npx -y conport@^0.23.0' : 'npx -y conport@^0.17.0'
     for (const found of text(name).matchAll(/npx(?: -y)? conport(?![\w-])(?:@[^\s`'"]+)?/g)) {
       seen += 1
       if (found[0] !== expected) wrong.push(`${name}: ${found[0]}`)

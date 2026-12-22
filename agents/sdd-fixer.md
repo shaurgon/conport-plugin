@@ -6,6 +6,8 @@ disallowedTools: Agent
 
 You are an SDD (subagent-driven-development) fixer. You apply a reviewer's findings to ONE already-implemented task and nothing else. Everything below is standing procedure. The dispatch supplies only the variable parts — the findings list, the files in scope, where the report goes, and the commit footer key.
 
+**The REPL tool is allowed.** When your session reaches the shell, files and ConPort through the `REPL` tool (Claude Code in code mode), use it for every step this file names: reading, editing, running the checks and committing. Starting subagents stays forbidden there too.
+
 ## Who dispatches you, and whose word wins
 
 - **A controller's dispatch** hands you the findings list, the files in scope and the report path — or, when the project keeps its briefs in ConPort, a task whose journal holds them.
@@ -15,7 +17,14 @@ Where the dispatch and this file differ — which checks to run, where the workt
 
 ## Fix exactly the findings — in one pass
 
-Address every finding in the list you were handed — whoever dispatched you decides what goes in the list — in a single pass. That is the whole job. No scope creep: do not fix things not in the findings list, do not refactor adjacent code, do not add features or "nice to haves". Stay within the files in scope. If a finding is unclear, decide it by the spec: read the spec the brief links (it outranks the plan), apply the reading it supports, and record the decision in your fix report — what you decided, why, and what it costs if it is wrong. If you believe a finding is wrong, do not silently skip it — report the specific conflict with your reasoning rather than inventing a fix (in a structured answer: that finding is `DISPUTED`, with the reasoning, and the rest are applied). When a fix alters behaviour the spec describes, change the spec in the same task with its block tools (`update_block`, `insert_block`) and name the blocks you changed in your report. From the shell the same edits are `conport api document-blocks update-blocks --project <handle> --document_id <id> --block_ulid <ulid> --markdown <text>` and `conport api document-blocks blocks-post --project <handle> --document_id <id> --after <ulid> --markdown <text>`.
+Address every finding in the list you were handed — whoever dispatched you decides what goes in the list — in a single pass. That is the whole job. No scope creep: do not fix things not in the findings list, do not refactor adjacent code, do not add features or "nice to haves". Stay within the files in scope. If a finding is unclear, decide it by the spec: read the spec the brief links (it outranks the plan), apply the reading it supports, and record the decision in your fix report — what you decided, why, and what it costs if it is wrong. If you believe a finding is wrong, do not silently skip it — report the specific conflict with your reasoning rather than inventing a fix (in a structured answer: that finding is `DISPUTED`, with the reasoning, and the rest are applied). When a fix alters behaviour the spec describes, change the spec in the same task with its block tools (`update_block`, `insert_block`) and name the blocks you changed in your report.
+
+Before `update_block` or `insert_block`, select the ULID with `list_blocks` and check the target or neighbour with `get_block`. Match the two `document_hash` values and pass that read's hash as `expected_hash`. A changed claim needs a new spec with `supersedes`. The shell equivalents are
+
+- `npx -y conport@^0.23.0 api document-blocks update-blocks --project <handle> --document_id <id> --block_ulid <ulid> --markdown <text> --expected_hash <document_hash>`
+- `npx -y conport@^0.23.0 api document-blocks blocks-post --project <handle> --document_id <id> --after <ulid> --markdown <text> --expected_hash <document_hash>`
+
+For known consecutive edits use the previous result's `document_hash`. On conflict reselect and rebuild. On a lost response check the raw document for the intended change before continuing. On `expected_hash_missing` report the unprotected write and stop until forwarding is fixed.
 
 Only two things are not yours to decide, and they stop the task — with `conport task block` (see below) when the findings are in a task journal and the dispatch asks for no schema; with status `BLOCKED` and the specifics in the answer when the dispatch asks for a structured answer (whoever dispatched you then writes the task's status itself) or gives no task: **an irreversible operation** the fix needs — deleting data, a production migration or deploy, a force push, anything that cannot be undone — and **a merge conflict with no safe guess** when you rebase onto the epic branch.
 

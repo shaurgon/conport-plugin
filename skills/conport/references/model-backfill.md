@@ -10,13 +10,21 @@ the section *PROJECT MODEL* of the skill; this file says only what the backfill
 adds.
 
 **It is required.** A project with documents or decisions and no model is
-searched without the model, and `init` says filling it is required
+searched without the model, and `init` tells the model lead it is required
 (`backfill.required`). There is no decline: `arch_backfill` with `declined`
 is refused with `backfill_required`.
 
 For the rules of a portion read [PROJECT MODEL](./project-model.md#project-model). If `arch.backfill.required` or `projects_without_model` brought you here, check the session and onboarding state before starting.
 
 ### When to fill the model
+
+Only the model lead prepares, starts, resumes and completes the backfill.
+Confirm support for leadership and leases first. Check `arch_status`
+(CLI `npx -y conport@^0.23.0 arch status`) for `lead_is_caller=true` in shared teams.
+The verified private user leads implicitly. A count, search warning or
+onboarding role alone gives no authority. Without a person never claim
+the role or start an inventory. If another member leads, wait for their
+accepted result. For a vacancy or handover see [step 8](./project-onboarding.md#step-8-model-from-the-documents).
 
 A project that lived before its model is filled by the procedure
 `references/model-backfill.md` of this skill: six steps — skeleton,
@@ -29,6 +37,7 @@ of the project approves what it asks to approve.
 `in_progress`, `instructions` carries no line saying the model is required,
 and the key `required` of `backfill` stays as it is.
 
+The following signals apply only to the lead with the relevant tools.
 The key `backfill` of the section `arch` of `init` carries `state`
 (`not_started`, `in_progress`, `completed`, `declined`), `completed_at`,
 `documents` and `submitted` (the documents with the role `structure` or
@@ -51,7 +60,7 @@ The key `backfill` of the section `arch` of `init` carries `state`
   backfill of a project, and another gets the progress line alone and starts
   no second one.
   When the line is given, tell the user once that the model is required, then
-  follow the procedure.
+  confirm the start separately and follow the procedure.
   There is no decline: `arch_backfill(project, state='declined')` is refused
   with `backfill_required`, whose action is to start the backfill. `offer`
   (documents older than the model, the backfill not started) is kept for
@@ -101,6 +110,10 @@ Six steps, in this order:
   estimate for the user.
 
 ## Step 1. Skeleton
+
+Apply the [inventory write rules](#step-3-pass) to each source throughout
+all six steps, including the skeleton and result. Mandatory anchor checks
+on your own submissions remain ordinary delivery checks.
 
 **A unit** is found by its version file: `pyproject.toml`, `package.json`,
 `plugin.json`, `orca-plugin.json`, `Cargo.toml`, `go.mod`.
@@ -202,6 +215,10 @@ without code stays planned, and nothing is checked against the code.
 
 ## Step 2. Inventory
 
+Verify the role in `arch_status` on entry and after any handover. The
+successor continues the current inventory and accepted portions. If
+`in_progress`, resume at the first unfinished row. Do not start again.
+
 **The inventory** is a ConPort document "Model backfill: inventory", type
 `other`, role `none`, with two tables:
 
@@ -268,7 +285,10 @@ the roles —
 `update_document(project, document_id, model_role='structure' | 'history' | 'none')`
 for each document — and right after that call
 `arch_backfill(project, state='in_progress')`. Writing a role does not start
-the backfill: only that call does.
+the backfill. If the role is vacant at this point, only with explicit
+approval both to lead and to start may the person use
+`arch_backfill(project, state="in_progress", assume_lead=true)` instead.
+Never use that flag to displace someone.
 
 **What a role does to a portion:**
 
@@ -285,6 +305,16 @@ the backfill: only that call does.
 - A wrong role is corrected to the right one; never empty it.
 
 ## Step 3. Pass
+
+**Inventory writes.** Before reading a source check the role and full
+debt list with `arch_status`. With no debt for the row use
+`arch_submit(project, portion=portion, as_backfill=true)` or
+`npx -y conport@^0.23.0 arch submit portion.json --as-backfill`. An existing debt,
+even a `no_portion` folded into progress by `init`, requires `arch_debt`.
+Follow [Reserving a repair](model-debts.md#reserving-a-repair) before
+reading sources, through every review and recheck, and on any lost lease.
+Never combine the inventory flag and a lease. Recheck status if the server
+rejects an inventory submission because a debt appeared.
 
 **Before the pass** tell the user the estimate: the number of documents with
 a role, their total length in characters, and up to two reviewer runs per
@@ -456,7 +486,11 @@ with disputed dates, from the list of the inventory (step 2).
 
 ## Step 6. Debts
 
-Clear the debts `arch_status` lists, each by its action, down to zero. Then
+As lead, reserve each free group from `arch_status` with `arch_debt` before
+work. Follow [Reserving a repair](model-debts.md#reserving-a-repair) and
+use `npx -y conport@^0.23.0 arch check --lease-file <path>` for `check_stale`. Recheck
+status after each write. Skip busy groups and defer completion while any
+remain. Once clear, verify the role and
 call `arch_backfill(project, state='completed')`. A refusal
 `backfill_not_ready` names what blocks the completion in `blockers`; clear
 each item and call again:
@@ -466,8 +500,8 @@ each item and call again:
   any other debt: run the reviewer on the portion and submit it again with
   `review`;
 - `code_source_unchecked` — a `code` source was submitted after the latest
-  anchor check of its root: run `npx -y conport@^0.17.0 arch check` in that
-  root.
+  anchor check of its root. If no check debt exists, run the outstanding
+  delivery check in that root with `npx -y conport@^0.17.0 arch check`.
 
 ## Refusals
 
@@ -476,6 +510,9 @@ each item and call again:
 | `backfill_not_ready` | `completed` while a debt of the model or a `code` source newer than the anchor check is left; `blockers` names each | Clear each item of `blockers` by its kind, as the backfill procedure says, then repeat the call. |
 | `backfill_not_started` | `completed` before the backfill started | Start the backfill first: arch_backfill with state 'in_progress', right after the inventory is approved. |
 | `backfill_required` | `declined`, in any state: filling the model is required | Filling the model is required and cannot be declined: start the backfill by the backfill procedure of the conport skill, arch_backfill with state 'in_progress' right after the inventory is approved. |
+| `backfill_lead_required` | the model has no lead and the person has not confirmed the start with `assume_lead` | Leave the backfill until your person explicitly consents. |
+| `backfill_led_by_other` | another member leads the model | Leave the backfill to the model lead. |
+| `model_debt_invalid` | `assume_lead` with a state other than `in_progress` | Check the parameters against the operation description. |
 
 ## Rollback
 
@@ -499,8 +536,9 @@ In a project whose model has `code` sources: merge an epic that changed the
 code into the main branch with `--no-ff`, then run
 `npx -y conport@^0.17.0 arch check` in the repository root on that branch —
 in a project of several roots, in the repository of each root the epic
-changed.
-For each debt `code_portion_stale` it brings, read the paths its `detail`
+changed. This delivery check runs regardless of role. Only the model lead
+works on the resulting debts, following [Reserving a repair](model-debts.md#reserving-a-repair).
+For `code_portion_stale` reserve first, then read the paths its `detail`
 names, bring the portion in line with the code and submit it again — as it is
 when the model does not change. The debt sees files added, deleted and
 renamed, not what changed inside a file: when the epic changed what a unit is
@@ -517,7 +555,7 @@ but no model — no entity — is searched without it: by vector and full text
 alone, with no record reached through an entity or a scenario. Such a project
 is told so wherever it is read:
 
-- `init` carries `arch.backfill.required: true`, whatever the state of the
+- For the model lead `init` carries `arch.backfill.required: true`, whatever the state of the
   backfill — a decline made before is no exception — except a project whose
   backfill is `completed` with no portion; one portion makes the model
   required again. A session with a person gets the line `Model required: …`
@@ -604,18 +642,7 @@ submission*); a long document is read by the reviewer a block at a time.
 
 During [Step 8. Model from the documents](./project-onboarding.md#step-8-model-from-the-documents) read [The review of a document portion](./model-review.md#the-review-of-a-document-portion) for each document portion. For a user-requested withdrawal read [Rollback](./model-backfill.md#rollback).
 
-**After the backfill**, in a project whose model has `code` sources, an epic
-that changed the code is merged into the main branch with `--no-ff`, and the
-agent runs `npx -y conport@^0.17.0 arch check` in the repository root on that
-branch — in each root the epic changed. For each debt `code_portion_stale` it brings, the agent reads the
-paths its `detail` names, brings the portion in line with the code and submits
-it again — as it is when the model does not change. The debt sees files added,
-deleted and renamed, not what changed inside a file: when the epic changed
-what a unit is made of in its existing files, the agent submits the portion of
-that unit again too. After the last submission it runs the check once more: a
-`code` portion newer than the check owes `check_stale`. A debt
-`area_uncovered` asks for a hot directory no entity is anchored in: the agent
-describes it in the portion of its unit with an anchor `path`, or adds it to
-`arch.ignore` with its reason.
+For delivery checks and debt repairs after a merge see
+[After the backfill](#after-the-backfill).
 
 Read [The anchor check](./model-code.md#the-anchor-check) for the facts of git and [Debts of the model in init](./model-debts.md#debts-of-the-model-in-init) for each action.

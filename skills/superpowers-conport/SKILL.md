@@ -2,7 +2,7 @@
 name: superpowers-conport
 description: "Use when superpowers brainstorming/writing-plans produced a design.md + plan.md and the work needs to land in ConPort as a spec doc + epic + tasks. Use when such a plan has been executed and the final whole-branch review is clean, and the work is about to be declared finished — finish mode audits the plan's epic and prints a release-readiness verdict. Idempotent via inline HTML-comment anchors written back into the source files."
 metadata:
-  version: 28.3.1
+  version: 28.4.0
 ---
 
 # superpowers-conport — Bridge
@@ -165,7 +165,14 @@ single next action. Never run the prescription as part of the audit.
 After every `add_document` / `update_document` / `add_task` / `update_task` call, confirm:
 - Response `id` is a positive integer.
 - `kind` echo on tasks matches what was requested (`'epic'`, `'bug'` or `'task'`).
-- `summary` is present.
+- For document writes check `tags` and `document_hash`. Follow any
+  `model_portion.action`. With `warning.code=expected_hash_missing` the
+  write succeeded without protection. Report it, stop and check raw text.
+  Suspend writes until the condition reaches the server.
 
-On mismatch stop and surface the discrepancy. Reconcile any uncertain write
-before retrying, so a missing echo never creates a duplicate.
+On mismatch stop and surface the discrepancy. On timeout, missing hash
+or incomplete document echo, read `get_document` with `raw=true` and
+compare the text and any result hash. If already complete do nothing.
+With a matching hash prepare only missing work. On a difference or
+`document_changed` repeat the source check and rebuild the amendment
+from the new copy. Never resend the old payload.

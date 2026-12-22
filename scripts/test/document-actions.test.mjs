@@ -17,7 +17,7 @@ function documents() {
 
 test('bounded_document_write', () => {
   const section = readSection(documents(), 'Documentation')
-  const paragraph = { action: 'edit', document_id: 8, doc_type: 'note', content: 'One paragraph' }
+  const paragraph = { action: 'edit', project: 'demo', document_id: 8, doc_type: 'note', content: 'One paragraph' }
   const invoke = (name, args) => {
     assert.equal(args.document_id, paragraph.document_id)
     if (name === 'list_blocks') return { blocks: [
@@ -122,7 +122,7 @@ test('verify the returned fields and surface persistent mismatches', () => {
   assert.match(check, /mcp_payload_contaminated.*re-issue with the field cleaned/)
   assert.match(check, /tags.*count \+ values.*description.*length.*priority.*equals.*parent_task_id.*equal to intent/)
   assert.match(check, /kind.*verdict.*round.*milestone_id.*null.*sequence.*is_release.*match intent/)
-  assert.match(check, /Re-issue the call.*second attempt.*flag the mismatch to the user verbatim/)
+  assert.match(check, /On mismatch.*Read back the saved item, report the discrepancy and correct only the missing fields/)
 })
 
 test('a report names the installed version without prescribing a release', () => {

@@ -2,7 +2,7 @@
 name: conport-routine
 description: "Use when running one iteration of a periodic ConPort backlog cycle (daily/weekly routine) - fetch the agenda, reconcile stale work, do housekeeping, execute ready tasks per the configured autonomy level, and file a run digest. Requires the conport skill for base tool discipline."
 metadata:
-  version: 28.3.1
+  version: 28.4.0
 ---
 
 # ConPort Routine — Periodic Backlog Cycle
@@ -32,7 +32,7 @@ See [MCP Prefix](https://conport.app/docs/projects/skills/conport/start.md#mcp-p
 |------|---------|
 | `get_agenda(project, ready_limit=10, delta_hours=24, root=None)` | One-call agenda: `roadmap` (current milestone with its epics, plus `next`), `epic_tails` (epics near closing, each with a prescribed `suggested_action`), `woken_tasks`, `ready_top` (ranked by `effective_priority`, only unblocked & non-snoozed; rows of the current milestone float up and every row carries `milestone_id`; an open Bug goes first among the children of its epic and lifts neither itself nor its epic here), `housekeeping` (`stale_in_progress`, `stale_review` — tasks in REVIEW untouched for over 24 hours, with `hours_in_review`: hours since the task in REVIEW was last touched (a journal entry or an edit) — `blocked_too_long`), `activity_delta`. Empty sections are omitted. With `root` — the root of the session — `ready_top` holds the tasks of that root and those without a root; the other sections stay project-wide. |
 | `list_milestones(project, include_closed=false)` | Roadmap view when the agenda's `roadmap` isn't enough — milestones by `sequence`, each with its epics, `ready_to_close` and the current marker. |
-| `update_milestone(project, milestone_id, status=..., resolution=...)` | Close a finished milestone. Refused with `milestone_not_ready` while any of its epics is open. |
+| `update_milestone` | Only on a fresh lead action in phase 4. On `milestone_not_ready`, report the blockers. |
 | `get_routine_config(project)` | Policy: `enabled`, `cadence` (`daily`\|`weekly`), `max_tasks_per_run`, `priority_threshold`, `autonomy_level` (0\|1\|2), `selection` (`threshold`\|`tagged`). `is_default=true` means no config row exists — run on the returned defaults. |
 | `set_routine_config(project, ...)` | Accept/change the policy, `selection` included. `enabled=false` switches the cycle off entirely. |
 | `routine_run_start(project)` | Opens the run journal entry → `{id, started_at, already_open}`. |
@@ -47,11 +47,7 @@ See [MCP Prefix](https://conport.app/docs/projects/skills/conport/start.md#mcp-p
 | A task in REVIEW | Leaves it only to DONE (approved, `update_task` with `resolution`), IN_PROGRESS (a `review` with `changes_requested` does it) or CANCELLED. |
 | `update_task(snooze_until=...)` | Defer a task until a date; empty string clears the snooze. |
 
-**Relation to `init`.** The `init` response (conport skill) may include a
-`routine_suggestion` — an offer to create a routine config for the project.
-That suggestion is handled by the **conport** skill; this skill assumes the
-decision was already made and simply runs the cycle against whatever
-`get_routine_config` returns.
+The **conport** skill handles `routine_suggestion`. Use the existing policy.
 
 **Gaps are not the run's.** The server resolves knowledge-base gaps itself, in
 a daily pass over every project. What only a
@@ -191,12 +187,11 @@ roadmap only advances when epics actually close.
   does each review of a task waiting in REVIEW. When the limit runs out inside
   a tail or the reviews, stop there and name what remains in the digest —
   don't start `ready_top` work on top of it.
-- Closing the last epic of a milestone makes it `ready_to_close`
-  (`roadmap.current.ready_to_close`). Close a non-release milestone with
-  `update_milestone(status='DONE', resolution=...)`. A **release** milestone
-  (`is_release=true`) is not the run's to close — a release closes after the
-  release actually shipped, which is the owner's call; report it in the digest
-  instead.
+- After the last epic closes refresh `get_agenda`. Only a fresh
+  `roadmap.current.close_action` for the current non-release milestone
+  permits `update_milestone(project, milestone_id, status="DONE", resolution=summary, as_model_lead=true)`.
+  Never infer it from `ready_to_close`, `epic_tails`, `list_milestones` or
+  a task response. Never retry a refusal manually. Report releases only.
 
 Then the ready pool:
 
@@ -311,8 +306,7 @@ Then the ready pool:
    - `task_ids` — every task the run touched.
 2. **Do NOT call `log_progress` separately** — `routine_run_finish` creates the
    progress entry itself; a manual call would duplicate it.
-3. If the run changed the project's focus (finished the current focus task,
-   started a new front) → `update_active_context`.
+3. Leave shared focus unchanged. Never copy either focus from `init`.
 
 ---
 

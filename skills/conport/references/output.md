@@ -44,7 +44,7 @@ MCP tools return JSON with a `summary` field. Use it to inform the user.
 | `search` | `[ConPort: N results found for "query"] ...` |
 | `update_task` | `✅ {summary}` |
 | `add_task_journal_entry` | `✅ {summary}` (carries the kind, the round and the verdict) |
-| Task DONE/CANCELLED | `✅ {summary}` (progress entry was auto-logged from `resolution`) + suggest updating active_context |
+| Task DONE/CANCELLED | `✅ {summary}` (progress logged from `resolution`). Leave shared focus unchanged. |
 | `add_milestone` / `update_milestone` | `✅ {summary}` (carries `milestone-<id>`, title, `[release]`, epics-closed rollup; never the roadmap position) |
 | Any write response carrying `epic_progress` | `[EPIC] task-{epic_id}: {open_children} of {total_children} children open` — when `closable` is true, print `[EPIC] task-{epic_id} ready to close — close it with a resolution now` instead, and do it. Print this line only when the summary you already printed doesn't carry the rollup itself: `add_task` / `update_task` summaries end with either `— epic task-N: K of M children open` or, on the closable branch, `— epic task-N ready to close: update_task(...)` — either way the count/prescription is already on screen; `delete_task` and the REST responses need the explicit `[EPIC]` line |
 

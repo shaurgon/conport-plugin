@@ -2,20 +2,19 @@
 
 ## After `init`
 
-This is step 9 of *After init — MANDATORY* in the conport skill.
-
-9. **If the response carries `arch`** — the project model owes work. Print it
-   and take the action of each debt; see *PROJECT MODEL → Debts of the model
-   in init* below.
+For `model_lead` report `debts_total` and, if present, the lead's email or
+handle. A null lead means a vacancy. A count alone never assigns work, even
+above five. Missing sections give no basis for action.
 
 ### Debts of the model in init
 
-`init` returns the section `arch` when the model owes work, when its backfill
+Only the model lead receives `arch` when the model owes work, when its backfill
 has started, completed or been declined, when the project is offered the
 backfill, or when its model is required: `total` and up to five `debts`, each with `kind`, `subject`,
-`detail` and `action`, and `backfill` (below). When the model owes work,
-`instructions` gains a line that opens with `Model debts: N`. Print the
-section after the backlog:
+`root`, `revision`, `detail` and `action`, and `backfill` (below). The count
+includes busy rows after folding by role. Only free rows appear in the five,
+so a positive total can come with an empty list. For diagnostics,
+`arch_status` lists them all. Print after the backlog:
 
 ```
 [MODEL] {total} debts of the project model
@@ -24,10 +23,65 @@ section after the backlog:
 
 Read this page when `arch.debts` lists work. Interpret the separate `backfill` key in [Filling the model of an existing project](./model-backfill.md#filling-the-model-of-an-existing-project).
 
-The debts are your work, not questions for the user: take the action of each
-one. When `total` is above five, `arch_status` lists them all.
+**Ordinary delivery.** Submit your spec after plan import, update your own
+portion after an edit and run mandatory checks after a merge as usual.
+These obligations need no model role or lease even for the same source.
+When a debt starts the work, use the following procedure instead.
 
-| Kind | When | Do exactly this |
+#### Reserving a repair
+
+1. **Before reading sources**, confirm the role with `arch_status`
+   (`lead_is_caller=true` in a shared team, implicit for the verified
+   private owner). Skip rows with `leased_until` set. Group all observations
+   by exact `kind`, `subject` and `root`. Preserve case and an explicit
+   JSON `null` for no root. Copy only those fields and `revision` into
+   `ref`. Reserve once per group with `arch_debt(project, op="take", debt=ref)`.
+   Start only on success. Keep `lease_token` as `token` in the leading
+   session alone, outside logs, prompts, reviewer inputs and reports.
+2. **Renew** with `arch_debt(project, op="renew", debt=ref, lease_token=token)`
+   every five minutes of active work, before a long step and before any local
+   change. Renew immediately before and immediately after each review and recheck.
+   Verify success each time. Follow repository rules for local changes.
+3. **Write once** for an affected source after the usual review with
+   `arch_debt(project, op="submit", debt=ref, lease_token=token, portion=portion)`.
+   For `check_stale` use the CLI below. Fix validation errors only within a
+   live lease. Success consumes the lease. Refresh status and take any
+   remaining debt anew before another submission or debt check.
+   If stopping early use `arch_debt(project, op="release", debt=ref, lease_token=token)`.
+   `released=false` leaves other attempts alone.
+
+**Recovery.** Each take or renewal lasts 15 minutes from server acceptance.
+On expiry, lost response (including a lost take), `model_debt_changed` or
+`model_debt_lease_lost`, stop all changes. Reread `arch_status` and, after
+an uncertain write, the source too. Reuse prepared work or a review only
+if still lead and the group is free at the same revision, after another
+successful take with a new token. For a changed revision reserve again and
+study the new sources from scratch. Skip busy groups (`model_debt_busy`)
+and stop on vanished debts or lost role (`model_lead_required`).
+Never retry a lost attempt via `arch_submit` or an ordinary check.
+
+**CLI.** Use a client with lease support for the same project.
+Save only `ref` in `debt.json`.
+Choose a new private file (0600) outside the repository for `<path>`.
+Use `npx -y conport@^0.23.0 arch debt take debt.json --lease-file <path>` or save the complete
+MCP take response (`project`, `debt`, `expires_at`, `lease_token`) directly
+there. Pass only the path, never the token.
+Use `npx -y conport@^0.23.0 arch debt renew --lease-file <path>` on the same schedule.
+Finish with `npx -y conport@^0.23.0 arch submit portion.json --lease-file <path>` or, for
+`check_stale` only, `npx -y conport@^0.23.0 arch check --lease-file <path>` in the named
+repository on main or master. To stop use `npx -y conport@^0.23.0 arch debt release --lease-file <path>`.
+If secure storage or the CLI is unavailable, defer the check.
+
+**Reading the table.** The server's diagnostic wording below describes
+the remedy. Use leased submissions for debt repairs and leased checks
+only for `check_stale`. Mandatory delivery checks remain separate.
+If a local fix needs no model change (e.g. deleting code or updating
+`arch.ignore`), finish without a portion submission. Release the lease,
+run the ordinary delivery `arch check` on main or master and reread `arch_status`.
+A lease cannot undo file edits or exclude ordinary writes or
+another debt on the same source.
+
+| Kind | When | Diagnostic from the server |
 |---|---|---|
 | `no_portion` | A `spec` whose plan was imported after the model was on has no portion; while the backfill runs or after it is completed, also a document with the role `structure` or `history` and no portion, whatever its type | Extract the portion of the document and submit it with `arch_submit`. |
 | `portion_stale` | A block the portion claims — the block of an entity, a relation, a constraint or a scenario — changed or is gone, or the document has a new block that was not there when the portion was submitted; `detail` names the changed, gone and new blocks by ULID. An edit of a block the portion does not claim owes nothing: the answer of the edit names it in `model_portion` (*An edit of a document with a portion*) | Read the portion with `arch_source`, bring it in line with the document and submit it again. |
@@ -70,24 +124,23 @@ keep the link to the whole document for a document replaced as a whole.
 
 For an edit hint read [When to submit a portion](./project-model.md#when-to-submit-a-portion). For a missing report read [The review of a document portion](./model-review.md#the-review-of-a-document-portion). For a step debt read [Scenarios](./scenarios.md#scenarios). For a check read [The anchor check](./model-code.md#the-anchor-check).
 
+## Mixed installations
+
+- **New client, old server.** Without `revision` or `arch_debt` support,
+  show diagnostics only. Defer backfill until model leadership and lease
+  support are confirmed. Without `close_action` never close automatically.
+- **Old client, new server.** A second member gets `model_lead` without `arch`.
+  An older lead can submit without a lease. An old routine may still close
+  on `ready_to_close` alone. Only cooperating clients exclude each other
+  for the same group and revision, including two sessions of one person.
+
 ## Debts
 
-What the model owes is work for the agent, not a knowledge-base gap. Each debt
-carries its one action:
-
-| Debt | When |
-|---|---|
-| `no_portion` | A `spec` whose plan was imported after the model was on has no portion; while the backfill runs or after it is completed, also a document whose role is `structure` or `history` and has no portion, whatever its type |
-| `portion_stale` | A block the portion claims — the block of an entity, a relation, a constraint or a scenario — changed or is gone, or the document has a new block that was not there when the portion was submitted; `detail` names the changed, gone and new blocks by ULID. An edit of a block the portion does not claim owes nothing: the answer of the edit names it in `model_portion` (below) |
-| `code_portion_stale` | The latest check with git facts saw a file added, deleted or renamed under an anchor of an entity of a `code:` portion after the portion was submitted; `detail` names up to ten paths with their change. It is cleared by bringing the portion in line with the code and submitting it again — as it is when the model does not change |
-| `unchecked_portion` | The document's portion was submitted without a review; it is cleared by reviewing the portion and submitting it again with `review` |
-| `anchor_missing` | The latest anchor check did not find an anchor |
-| `check_stale` | The model has anchors and the latest anchor check is older than the latest portion with anchors, or there was none; or the model has `code` portions and no check from `main` or `master` has sent its git facts; or the latest check with git facts is older than 7 days and a portion was submitted or a task closed after it. A check that sent no facts by choice (`--no-git`, `arch.git: false`) or for want of a main branch counts as a check with facts. A check from a shallow clone sent none and dropped the earlier facts: it owes the debt whatever its age, with the action to run `git fetch --unshallow`, then the check on `main` or `master` |
-| `area_uncovered` | A hot directory of a unit that no active entity is anchored at or above, or inside within the same unit — an anchor in a unit nested in the directory does not count, and the `path` anchor of a `unit` entity on the root of its unit covers nothing; noise and `arch.ignore` owe nothing. At most 12, the busiest first. It is cleared by describing the directory in the portion of its unit with an anchor `path`, or by adding it to `arch.ignore`; no pattern of `arch.ignore` reaches the root `.`, so its debt is cleared only by an anchor `path` on a directory or file of the root unit, outside every nested unit |
-| `removed_but_present` | A removed entity whose anchor the latest anchor check found. The check sees only that a file exists, so a found `path` anchor counts only when no active entity holds the same anchor (in the same root); a `symbol` and the other kinds count as found. It is cleared by deleting the code of the removed entity at the anchors found; an anchor that names a file kept for other reasons, such as an applied migration, is replaced with an anchor that names the entity itself (`table:<name>` for a table) in every portion that claims it, and those portions are submitted again; then the check runs again |
-| `part_without_owner` | An active component, interface, data or setting that no active entity contains by an active relation. The composition draws it nowhere when nothing contains it — the boxes of its neighbours then count its relations — at the top level marked owner removed when its owner is removed, and still inside its owner when only the `contains` was taken back. At most 12, the part with the most relations first; the last one counts the rest. It is cleared by claiming the relation `contains` to it from the entity that holds it, or by claiming it `removed` if it is gone, in the portion of a living source that names it |
-| `step_without_relation` | A step of a sequence joins two entities the model does not relate; `detail` names the steps |
-| `scenario_participant_gone` | An entity a scenario names was removed or replaced, or the scenario an action runs was deleted |
+See [the diagnostic table and lease procedure](#reserving-a-repair).
+For `code_portion_stale` the server shows up to ten changed paths.
+For `area_uncovered` it shows up to twelve areas, busiest first. An
+anchor inside a nested unit does not cover the parent, and a unit's
+own root anchor covers nothing. Noise and ignored paths are excluded.
 
 The debts from the facts of git come from the latest check that sent them,
 from `main` or `master`; `anchor_missing` and `removed_but_present` read the
@@ -118,42 +171,32 @@ unmatched — a new one brings the debt back — and the record is one-off: the
 agent removes it from its file once the submission is accepted, and the same
 record sent again never widens it to new steps.
 
-**An edit of a document with a portion.** The answer of `update_document`
-with a new body, `update_block`, `insert_block` and `delete_block` — on REST
-the `PUT` of a document and the writes of a block; the `DELETE` of a block
-answers 204 without it — carries `model_portion` when the document has a
-portion and the portion is stale after the edit, or the edit changed blocks
-the portion does not claim: `{stale: true, blocks, action}` when the
-portion is stale now, `blocks` naming every changed, gone and new block, with
-the action "Read the portion with `arch_source`, bring the blocks named in
-`blocks` in line and submit it again."; `{stale: false, unclaimed_blocks,
-action}` when the edit changed blocks no claim of the portion names, with the
-action "These blocks carry no claim of the model portion: if they now
-introduce or change a part of the system, bring the portion in line and
-submit it again." Otherwise the key is absent. The dashboard shows no such
-hint: the agent reads it in the answer of its edit.
+**An edit of a document with a portion.** Pass the source `document_hash`
+as `expected_hash` for a body replacement, a block edit or a section removal
+through `answer_question`. The resulting `document_hash` covers the whole
+document. The model still checks individual blocks by `content_hash`.
 
-**Entities without a living source.** An active entity with no anchor, no
-active relation and no scenario that no living source holds — only documents
-with the role `history`, archived or replaced documents, or mentions — is
-folded `removed` by the server whenever the model is recomputed: no debt asks
-for it. Its card carries `state_reason: "no_living_source"`, and `arch_status`
-counts such entities in `no_living_source`, a count beside the debts. A living
-source that introduces the entity again makes it active, and search with
-`include_removed=true` still finds it. A callout `[!supersedes] [[doc-N]]`
-without a block, or a `supersedes` link to the whole document, makes `doc-N` a
-replaced document and so takes out of the model every entity only that
-document holds that has no anchor, no active relation and no scenario;
-entities that relate to each other hold each other and stay. A document
-replaced in part is replaced by its block,
-`[!supersedes] [[doc-N#<block>]]`.
+Check `model_portion` in MCP and REST responses to `update_document` with
+a new body, `update_block`, `insert_block`, `delete_block` and section
+removal. On REST, `DELETE …/blocks/{block_ulid}?expected_hash=<hash>`
+returns 200 with JSON `{ulid, document_hash, model_portion?, warning?}`.
+Deleting the whole document returns 204 without a body.
 
-`init` returns up to five debts in its section `arch`; `arch_status` lists
-them all. The section
-comes only when there are debts, when the backfill has started, completed or
-been declined, when the project is offered the backfill, or when its model is
-required (`backfill.required`, below). The model is on in
-a project once it has one portion, or while its backfill runs or after it is
-completed: before that it owes nothing.
+Follow the hint's `action` when present.
+
+- `{stale: true, blocks, action}` names every changed, gone and new block.
+  "Read the portion with `arch_source`, bring the blocks named in
+  `blocks` in line and submit it again."
+- `{stale: false, unclaimed_blocks, action}` identifies edited blocks that
+  no claim of the portion names. "These blocks carry no claim of the model
+  portion: if they now introduce or change a part of the system, bring the
+  portion in line and submit it again."
+
+Otherwise the key is absent. The dashboard shows no such hint. The agent
+reads it in the response to its edit.
+
+The model starts with its first portion or an active or completed backfill.
+For `no_living_source` see [the diagnostic table](#reserving-a-repair).
+Search with `include_removed=true` to include removed entities.
 
 Read [Roots](./roots.md#roots) before acting in a repository and [Filling the model of an existing project](./model-backfill.md#filling-the-model-of-an-existing-project) for `backfill.required`.

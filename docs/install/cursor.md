@@ -91,7 +91,7 @@ Keep all four skill folders intact, including `SKILL.md` and `references/` in ea
 ## Verify
 
 Restart Cursor. Under **Customize** in the sidebar the `conport` server should
-be turned on; it lists 89 tools. If it does not connect, read the MCP Logs in
+be turned on; it lists 91 tools. If it does not connect, read the MCP Logs in
 the Output panel. Choose `init` by name on the `conport` server. For example,
 it may appear as `mcp__conport__init`. Use the prefix your client shows for
 both tools. In Agent chat, ask:

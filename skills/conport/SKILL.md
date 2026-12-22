@@ -2,7 +2,7 @@
 name: conport
 description: "Use when a repository has .conport.json, a request mentions task-N or asks about a project, you plan tasks, record progress, manage documents or search project information, or project context was compacted, cleared or lost. With MCP, call ConPort init at session start and after context loss. With the CLI alone, read project onboarding first."
 metadata:
-  version: 28.3.1
+  version: 28.4.0
 ---
 
 # ConPort — Start work on a project
@@ -201,9 +201,9 @@ mcp__conport__init({
 
 **No person at the session → `init(questions=false)`.** A subagent, a scheduled
 routine run or any other run nobody answers passes `questions: false`: the
-response then carries no questions and none is marked as asked. A question
-handed to a run that cannot ask it is lost — handed out twice without an
-answer, it is settled by its default. When you dispatch a subagent that works
+response then carries no questions and none is marked as asked. Ordinary gap
+questions can expire. A model vacancy is offered only once per person and
+never expires by default. When you dispatch a subagent that works
 with ConPort, tell it to call `init(questions=false)`.
 
 Pass the returned handle as `project` on all subsequent project calls,
@@ -230,7 +230,13 @@ repository only on their word, then repeat `init` with that root.
 ### After init — MANDATORY:
 
 1. **Print summary:** `[CONPORT] {summary from response}`
-2. **Execute instructions** from the response (read files, apply rules)
+2. **Execute instructions** subject to the safeguards below,
+   including when an older server tells you to work through all debts.
+   `active_context.current_focus` shows your own unsnoozed IN_PROGRESS task
+   if any. Still take a task IN_PROGRESS before work. Task changes never
+   write shared context. `active_context.project_focus` shows the shared
+   direction. Never copy either key back from `init`. Write `current_focus`
+   manually only for an agreed change of project direction, including at release.
 
 3. For each present section use the formats in `references/output.md`.
    Read it before reporting. If
@@ -247,7 +253,11 @@ repository only on their word, then repeat `init` with that root.
 
 5. **If the response carries `questions`** — ask them before starting the user's work. Read `references/questions.md` first. Ask one at a time, show the options and effects, then call `answer_question` for the user's choice. Skip unanswered questions and never answer for the user, even with the default.
 
-   Carry out any returned instruction in this session.
+   For `model_lead_vacant` there is no default or timeout. `decline` applies
+   only to this person. `lead` assigns them in one `answer_question` call,
+   without starting backfill. If onboarding is offered too, handle that
+   offer first. After acceptance reread `arch_status` and skip a stale
+   vacancy. Carry out any returned instruction in this session.
 6. For `onboarding` (`state`, `offer`, `lead_is_caller`) read
    `references/project-onboarding.md`. With a person and `onboarding.offer`
    true, offer once. Only after a decline call
@@ -259,11 +269,21 @@ repository only on their word, then repeat `init` with that root.
 7. Show `routine_suggestion` when present. Offer to accept the suggested
    configuration or dismiss permanently with `set_routine_config`.
    Read `references/routines.md` before configuring a cycle.
-8. For `arch`, print the model debts and take each action in `arch.debts`
-   using `references/model-debts.md`. For `arch.backfill.required` read
+8. For `model_lead` report only `debts_total` and the lead's email or handle
+   when available. Never fetch assignments from the count, even above five.
+   For `arch` print `arch.debts`. Follow `references/model-debts.md` before any
+   repair. Only the model lead may reserve a revision with `arch_debt`.
+   For an explicit request to lead, check `arch_status` and read
+   `references/tools-model.md` before `arch_model_lead`. Confirm a takeover
+   for that exact handle. If the holder changes, ask again.
+   Without a revision or lease support, report only. Never infer a milestone
+   action from readiness. For `arch.backfill.required` read
    `references/model-backfill.md`. Leave approval to a person. While
    onboarding runs, step 8 of that procedure handles the backfill. A run
-   without a person leaves required backfill to an interactive session.
+   without a person leaves required backfill to an interactive session
+   and never claims the role. Without confirmed leadership support defer
+   backfill. Consent for a task, epic or onboarding takeover never authorizes
+   a model takeover or filling the model.
 9. Only then start the user's work.
 
 **Save-first.** Save decisions (`sync_decision`) and progress (`log_progress`)
@@ -320,7 +340,7 @@ with its resolution now.
 
 Read the first two paragraphs of `references/epic.md` before starting or
 resuming an epic, and its **Release** item before handoff or merge.
-On resume use `npx -y conport@^0.22.0 epic show N -p P` and check unfinished
+On resume use `npx -y conport@^0.23.0 epic show N -p P` and check unfinished
 dispatches before reissuing work. Read `references/dispatch.md` before a
 dispatch, review or recovery. For Superpowers use the overlay switch of Step 1.
 
@@ -467,7 +487,7 @@ append the last column to **https://conport.app/docs/projects/skills/conport/**.
 | include_removed, sync_decision, log_progress, Save-first, patterns | Read Project knowledge | `references/knowledge.md` | `references/knowledge.md` |
 | arch.backfill.required, projects_without_model, arch.backfill.state, backfill_not_started, backfill_not_ready, backfill_required | Read Filling the model of an existing project | `references/model-backfill.md` | `references/model-backfill.md` |
 | code:, arch check | Read Code portions and anchor checks | `references/model-code.md` | `references/model-code.md` |
-| arch.debts | Read Acting on model debts | `references/model-debts.md` | `references/model-debts.md` |
+| arch.debts, model_lead, model_debt_lease_lost, model_debt_changed, model_debt_busy | Read Acting on model debts | `references/model-debts.md` | `references/model-debts.md` |
 | portion_rejected, portion_invalid | Read When a portion is refused | `references/model-refusals.md` | `references/model-refusals.md` |
 | arch review-input | Read Reviewing a document portion | `references/model-review.md` | `references/model-review.md` |
 | via_arch_entity, unknown_entities, via_arch_scenario, entities_error, too_many_entities | Read Decisions and model search | `references/model-search.md` | `references/model-search.md` |
@@ -476,7 +496,7 @@ append the last column to **https://conport.app/docs/projects/skills/conport/**.
 | Planning, plan import | Read Planning tasks and milestones | `references/planning.md` | `references/planning.md` |
 | PROJECT MODEL, import spec, change document, model_portion | Read PROJECT MODEL | `references/project-model.md` | `references/project-model.md` |
 | onboarding.offer, onboarding in_progress, lead_is_caller, onboarding_in_progress_elsewhere, backfill_not_completed, onboarding_not_ready, onboarding_transition_refused, product_context_empty, offer, CLI onboarding, Step 0, onboarding history, onboarding REST, Several repositories | Read Onboarding an existing project | `references/project-onboarding.md` | `references/project-onboarding.md` |
-| questions, question_closed, unknown_option, question_not_found, Questions in init, answer_question refusal, cancelled_epic_portion | Read Questions for the user | `references/questions.md` | `references/questions.md` |
+| questions, question_closed, unknown_option, question_not_found, Questions in init, answer_question refusal, cancelled_epic_portion, model_lead_vacant | Read Questions for the user | `references/questions.md` | `references/questions.md` |
 | Roadmap discipline, milestone, milestone_not_ready | Read Roadmap discipline | `references/roadmap.md` | `references/roadmap.md` |
 | root, root_not_found, root_required, code_address_needs_root, anchor_root_missing, anchor_root_foreign, root_in_use, root_exists, invalid_root_name, root_on_epic, root_repo_mismatch, root_adopt_required, invalid_fingerprint | Read Choosing the repository | `references/roots.md` | `references/roots.md` |
 | get_agenda, routine_suggestion, routine | Read Periodic backlog cycles | `references/routines.md` | `references/routines.md` |
@@ -488,8 +508,8 @@ append the last column to **https://conport.app/docs/projects/skills/conport/**.
 | review_tasks, move_refused, journal_on_epic, journal_task_closed, journal_kind_not_allowed, invalid_verdict, reviewer_is_author, addendum_by_reviewer, review_from_in_progress_only, review_on_epic, review_needs_report, done_needs_review, done_needs_approval, done_needs_resolution, return_needs_review, review_exit_not_allowed, taking a task, assignee, take_over, addendum, changes_requested, review, report, fix | Read Task review and journal | `references/task-review.md` | `references/task-review.md` |
 | project_not_found, project_name_in_other_team, teams, transfer, team_not_found, invalid_project_name, invalid_team_id, team_context_conflict, cross_team_link_not_supported, team refusals, TEAMS | Read Team addresses and membership | `references/teams.md` | `references/teams.md` |
 | get_block_backlinks, add_document, update_document, list_blocks, get_block, insert_block, delete_block, list_documents, get_document, get_semantically_related_blocks, delete_document, conport history, update_block parameters | Read Documents and Git history | `references/tools-documents.md` | `references/tools-documents.md` |
-| log_pattern, update_pattern, list_patterns, link_items, get_linked, link_project, get_project_links, unlink_project, search, recent_activity, item_history, assemble_context, list_context_recipes, audit_doc_l1_coverage, gap_stats, answer_question, get_routine_config, set_routine_config, routine_run_start, routine_run_finish, list_routine_runs, get_estimation_stats, add_convention, add_error_solution, list_conventions, list_error_solutions, gap_list parameters, get_agenda parameters | Read Patterns, links, search, history, context assembly, gaps, routines and guardrails | `references/tools-knowledge.md` | `references/tools-knowledge.md` |
-| source_malformed, portion_not_found, arch_submit, arch_withdraw, arch_source, arch_sources, arch_names, arch_get, arch_entity, arch_lookup, arch_status, arch_scenarios, arch_scenario, arch_backfill, project_onboarding, Project model | Read Project model tools | `references/tools-model.md` | `references/tools-model.md` |
+| log_pattern, update_pattern, list_patterns, link_items, get_linked, link_project, get_project_links, unlink_project, search, recent_activity, item_history, conport item-history, assemble_context, list_context_recipes, audit_doc_l1_coverage, gap_stats, answer_question, get_routine_config, set_routine_config, routine_run_start, routine_run_finish, list_routine_runs, get_estimation_stats, add_convention, add_error_solution, list_conventions, list_error_solutions, gap_list parameters, get_agenda parameters | Read Patterns, links, search, history, context assembly, gaps, routines and guardrails | `references/tools-knowledge.md` | `references/tools-knowledge.md` |
+| source_malformed, portion_not_found, arch_submit, arch_withdraw, arch_source, arch_sources, arch_names, arch_get, arch_entity, arch_lookup, arch_status, arch_scenarios, arch_scenario, arch_model_lead, arch_debt, arch_backfill, project_onboarding, Project model | Read Project model tools | `references/tools-model.md` | `references/tools-model.md` |
 | init, create_project, list_projects, project_roots, add_project_root, rename_project_root, rebind_project_root, remove_project_root, update_product_context, update_active_context, context_history, update_decision, deprecate_decision, reactivate_decision, list_decisions, get_decision, delete_decision, update_progress, list_progress, delete_progress, sync_decision parameters, log_progress parameters | Read Sessions, roots, context, decisions and progress | `references/tools-session.md` | `references/tools-session.md` |
 | add_task, update_task, list_tasks, get_task, add_task_dep, delete_task, add_linked_task, list_team_members, add_task_journal_entry, list_task_journal, get_task_journal_entry, add_milestone, update_milestone, list_milestones | Read Tasks and milestones | `references/tools-tasks.md` | `references/tools-tasks.md` |
 | POST-WRITE VERIFICATION, mcp_payload_contaminated, slim echo | Read Checking the result of a write | `references/verification.md` | `references/verification.md` |

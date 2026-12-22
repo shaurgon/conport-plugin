@@ -39,7 +39,7 @@ const backfill = () => oneLine(section(procedure(), '### When to fill the model'
 function steps() {
   const text = procedure()
   const heads = [...text.matchAll(/^## Step (\d)\. (.+)$/gm)]
-  return heads.map((head, i) => ({
+  return heads.map((head) => ({
     n: Number(head[1]),
     title: head[2],
     body: section(text, head[0]),
@@ -160,6 +160,12 @@ test('the procedure starts the backfill with arch_backfill right after the roles
   assert.ok(start > roles, 'the backfill starts before the roles are written')
   assert.match(inventory.slice(roles, start + 60), /right after/)
   assert.match(inventory, /Writing a role does not start the backfill/)
+})
+
+test('a successor resumes the inventory and reserves even folded debts', () => {
+  assert.match(step(2), /arch_status.*current inventory.*assume_lead=true/)
+  assert.match(step(3), /as_backfill=true.*folded.*arch_debt/)
+  assert.match(step(6), /arch_debt.*lease-file/)
 })
 
 test('the procedure leaves approval to the user of the project', () => {
@@ -341,6 +347,9 @@ function refusalActions() {
     backfill_required:
       'Filling the model is required and cannot be declined: start the backfill by the backfill procedure of the ' +
       "conport skill, arch_backfill with state 'in_progress' right after the inventory is approved.",
+    backfill_lead_required: 'Leave the backfill until your person explicitly consents.',
+    backfill_led_by_other: 'Leave the backfill to the model lead.',
+    model_debt_invalid: 'Check the parameters against the operation description.',
   }
 }
 
@@ -453,7 +462,7 @@ test('the overlay resubmits the skeleton only in a project whose model has code 
   const flow = read('references/superpowers-overlay.md').split('\n## The flow\n')[1].split('\n## ')[0]
   const finish = oneLine(flow.slice(flow.search(/^\d+\. \*\*Finish\.\*\*/m)))
   const condition = finish.indexOf('In a project whose model has `code` sources')
-  const check = finish.indexOf('npx -y conport@^0.22.0 arch check')
+  const check = finish.indexOf('npx -y conport@^0.23.0 arch check')
   const debt = finish.indexOf('`code_portion_stale`')
   assert.ok(condition >= 0, 'the finish step has no condition on code sources')
   assert.ok(check > condition, 'the anchor check runs without the condition')

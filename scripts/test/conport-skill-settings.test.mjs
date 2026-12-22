@@ -372,15 +372,15 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   // the project a stale variable names. The onboarding procedure runs `history`,
   // which comes with 0.15.0. Project roots need 0.17.0, epic show needs 0.21.0 and the similar-document advice of plan import needs 0.22.0.
   const files = {
-    'SKILL.md': '^0.22.0',
-    'references/superpowers-overlay.md': '^0.22.0',
+    'SKILL.md': '^0.23.0',
+    'references/superpowers-overlay.md': '^0.23.0',
     'references/command_list.md': '^0.17.0',
     'references/backlog-discipline.md': '^0.17.0',
     'references/checklist.md': '^0.17.0',
-    'references/dispatch.md': '^0.22.0',
-    'references/epic.md': '^0.22.0',
-    'references/planning.md': '^0.22.0',
-    'references/task-hierarchy.md': '^0.22.0',
+    'references/dispatch.md': '^0.23.0',
+    'references/epic.md': '^0.23.0',
+    'references/planning.md': '^0.23.0',
+    'references/task-hierarchy.md': '^0.23.0',
     'references/task-review.md': '^0.17.0',
     'references/model-code.md': '^0.17.0',
     'references/model-debts.md': '^0.17.0',
@@ -389,7 +389,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
     'references/project-model.md': '^0.17.0',
     'references/roots.md': '^0.17.0',
     'references/tools-session.md': '^0.17.0',
-    'references/tools-tasks.md': '^0.22.0',
+    'references/tools-tasks.md': '^0.23.0',
     'references/tools-documents.md': '^0.17.0',
     'references/tools-model.md': '^0.17.0',
     'references/tools-knowledge.md': null,
@@ -401,12 +401,21 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   }
   for (const [name, range] of Object.entries(files)) {
     const body = read(name)
-    for (const [, actual, command] of body.matchAll(/npx -y conport@([^\s`]+) (\w+[\w-]*(?: [\w-]+)?)/g)) {
+    for (const match of body.matchAll(/npx -y conport@([^\s`]+) (\w+[\w-]*(?: [\w-]+)?)/g)) {
+      const [, actual, command] = match
       let expected = range
       if (name !== 'references/superpowers-overlay.md') {
         if (command === 'root rebind') expected = '^0.18.0'
         if ((name === 'SKILL.md' || name === 'references/epic.md') && command !== 'epic show') expected = '^0.17.0'
       }
+      // Document and plan commands send the source hash, and item-history reads
+      // knowledge history: both come with 0.23.0.
+      const line = body.slice(match.index, body.indexOf('\n', match.index))
+      if (/^(documents|plan|superpowers migrate|item-history)\b/.test(command) ||
+        (command === 'api documents' && line.includes('--expected_hash'))) expected = '^0.23.0'
+      // Earlier clients cannot reserve a debt or mark an inventory submission.
+      if (/^arch (status|lead|debt)$/.test(command) ||
+        (/^arch (check|submit)$/.test(command) && /--lease-file|--as-backfill/.test(line))) expected = '^0.23.0'
       assert.equal(actual, expected, name + ': ' + command)
     }
     const below = []
@@ -422,8 +431,8 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   for (const [group, heading, command] of [
     ['session', 'init', '^0.17.0 root add'],
     ['session', 'Roots', '^0.18.0 root rebind'],
-    ['tasks', 'add_task', '^0.22.0 plan import'],
-    ['documents', 'add_document', '^0.17.0 documents upload'],
+    ['tasks', 'add_task', '^0.23.0 plan import'],
+    ['documents', 'add_document', '^0.23.0 documents upload'],
     ['documents', 'conport history', '^0.17.0 history'],
     ['model', 'Project model', '^0.17.0 arch check'],
   ]) {
@@ -431,7 +440,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
     assert.ok(body.includes('npx -y conport@' + command), heading)
   }
   const fails = flat(read('references/superpowers-overlay.md').split('## When the CLI fails')[1])
-  assert.match(fails, /a `npx -y conport@\^0\.22\.0 …` command fails/)
+  assert.match(fails, /a `npx -y conport@\^0\.23\.0 …` command fails/)
 })
 
 // The entry is the section that quotes the root line, under whatever heading the release gave it.

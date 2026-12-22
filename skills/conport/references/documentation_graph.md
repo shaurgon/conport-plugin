@@ -22,6 +22,11 @@ claims.
 
 ## Picking the right callout
 
+Before editing a callout, read `get_document(project, document_id, raw=true)`.
+Work on the stored Markdown and send that reading's `document_hash` as
+`expected_hash`. On `document_changed` rebuild from a fresh read. If a
+reply is lost, check the raw text for the callout before doing more work.
+
 Decision flow when you're about to `add_document` or `update_document`
 with overlapping content:
 
@@ -161,7 +166,10 @@ there is no manual review queue:
   the line into a plain quote.
 - `doc_stale_open_question` triggers on an "Open Questions" section that has
   stayed unanswered too long. The user is asked in `init` whether to remove
-  the section or keep it open; pass the answer with `answer_question`.
+  the section or keep it open. Before asking, read the question's
+  `document_id` raw and show the section at `heading_block_ulid`. For
+  `answer_question` with `remove` send that reading's `document_hash` as
+  `expected_hash`. On conflict reread and show the section again.
 
 To link two documents that cover the same ground, author the relationship:
 edit the right doc and add a callout — the next ingest cycle creates the

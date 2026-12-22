@@ -89,6 +89,14 @@ function checkQuote(index) {
   assert.ok(rows[index].endsWith('| `' + INIT_LINES[index] + '` |'))
 }
 
+test('step 7 writes shared focus manually and step 8 needs independent consent', () => {
+  assert.match(part('## Step 7. Writing'), /manual.*current_focus.*project_focus/)
+  const model = part('## Step 8. Model from the documents')
+  assert.match(model, /backfill_not_completed.*separate consent.*expected_lead=handle, take_over=true/)
+  assert.match(model, /ask again.*expected_lead="none".*assume_lead=true/)
+  assert.match(model, /without a person.*inventory/i)
+})
+
 test('the procedure quotes the offer line of init', () => checkQuote(0))
 test('the procedure quotes the resume line of init', () => checkQuote(1))
 test('the procedure quotes the led line of init', () => checkQuote(2))
@@ -165,7 +173,7 @@ const WRITING_PAIRS = [
   ['## Step 0. Entry', "project_onboarding(project, state='in_progress')", 'npx -y conport@^0.17.0 api arch onboarding-put'],
   ['## Step 1a. Earlier records', 'deprecate_decision(', 'npx -y conport@^0.17.0 api decisions deprecate'],
   ['## Step 1a. Earlier records', "update_document(project, document_id, status='archived')", 'npx -y conport@^0.17.0 api documents replace --project <project> --document_id <N> --status archived'],
-  ['## Step 2. Documents', 'update_document(project, document_id, content=', 'npx -y conport@^0.17.0 api documents replace --project <project> --document_id <N> --content'],
+  ['## Step 2. Documents', 'update_document(project, document_id, content=', 'npx -y conport@^0.23.0 api documents replace --project <project> --document_id <N> --content'],
   ['## Step 4. History', 'project_onboarding(project, state=', 'npx -y conport@^0.17.0 api arch onboarding-put'],
   ['## Step 7. Writing', 'log_progress(', 'npx -y conport@^0.17.0 api batch progress'],
   ['## Step 7. Writing', 'sync_decision(', 'npx -y conport@^0.17.0 api batch decisions'],
@@ -175,7 +183,7 @@ const WRITING_PAIRS = [
   ['## Step 7. Writing', "relationship='references'", 'npx -y conport@^0.17.0 api links create --project <project> --source_type doc --source_id <overview> --target_type doc --target_id <N> --link_type references'],
   ['## Step 7. Writing', 'update_product_context(', 'npx -y conport@^0.17.0 api context update --project <project> --context_type product'],
   ['## Step 7. Writing', "update_active_context(project, field='current_focus'", 'npx -y conport@^0.17.0 api context update --project <project> --context_type active'],
-  ['## Step 7. Writing', 'add_document(', 'npx -y conport@^0.17.0 documents upload'],
+  ['## Step 7. Writing', 'add_document(', 'npx -y conport@^0.23.0 documents upload'],
   ['## Step 9. Summary', "project_onboarding(project, state='completed')", 'npx -y conport@^0.17.0 api arch onboarding-put'],
   ['## Step 9. Summary', 'update_product_context(', 'npx -y conport@^0.17.0 api context update --project <project> --context_type product'],
 ]
@@ -201,11 +209,14 @@ test('every writing step names the MCP call and its conport api form', () => {
   assert.match(writing, /up to 100/)
 })
 
-test('every command runs npx -y conport@^0.17.0', () => {
+test('onboarding uses the conditional CLI for uploads, source reads and body replacements', () => {
   const text = procedure()
-  const ranges = [...text.matchAll(/conport@[^\s`]+/g)].map((m) => m[0])
-  assert.ok(ranges.length > 0)
-  assert.deepEqual([...new Set(ranges)], ['conport@^0.17.0'])
+  const commands = [...text.matchAll(/conport@([^\s`]+) ([^`\n]+)/g)]
+  assert.ok(commands.length > 0)
+  for (const [, range, command] of commands) {
+    const conditional = /^documents (?:get|upload) |^api documents replace .*--content /.test(command)
+    assert.equal(range, conditional ? '^0.23.0' : '^0.17.0', command)
+  }
   assert.doesNotMatch(text, /npx conport/)
   // No command of the CLI is told bare: whatever `conport` is installed may lack it.
   assert.doesNotMatch(text, /`conport (?:history|api|arch|documents|root)\b/)
@@ -235,7 +246,7 @@ test('the documents step dates, titles and uploads each file', () => {
   assert.match(documents, /`<path>: <H1 or file name>`/)
   assert.match(documents, /`\.mdx`, `\.rst`, `\.adoc`/)
   assert.match(documents, /"not uploaded: format"/)
-  assert.match(documents, /`npx -y conport@\^0\.17\.0 documents upload <file> --doc-type <type> --title <title> --created-at <date>`/)
+  assert.match(documents, /`npx -y conport@\^0\.23\.0 documents upload <file> --doc-type <type> --title <title> --created-at <date>`/)
   assert.match(documents, /approves the inventory/)
   assert.match(documents, /No `\.md` file in the repository and none handed over: the step is empty/)
   assert.doesNotMatch(documents, /Without a repository/)
@@ -246,8 +257,8 @@ test('a changed file renews its document in place, never by a second upload', ()
   // The CLI refuses another body under a taken title: a second upload would only end in a duplicate.
   assert.doesNotMatch(oneLine(procedure()), /renewed by uploading it again/)
   assert.match(documents, /is not uploaded again/)
-  assert.match(documents, /`update_document\(project, document_id, content=<the file's body>\)`/)
-  assert.match(documents, /`npx -y conport@\^0\.17\.0 api documents replace --project <project> --document_id <N> --content "\$\(cat '<file>'\)"`/)
+  assert.match(documents, /`update_document\(project, document_id, content=<the file's body>, expected_hash=<document_hash>\)`/)
+  assert.match(documents, /`npx -y conport@\^0\.23\.0 api documents replace --project <project> --document_id <N> --content "\$\(cat '<file>'\)" --expected_hash <document_hash>`/)
   // A spec only as an amendment with its reason: the server refuses `amend` without one.
   assert.match(documents, /`--change_kind amend --reason '<why>'`/)
   assert.match(documents, /`change_kind='amend'` and\s+`reason` to `update_document`/)

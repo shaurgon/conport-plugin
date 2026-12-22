@@ -263,7 +263,7 @@ const injectsNoRules = (out) => !out || !(JSON.parse(out).hookSpecificOutput?.ad
 test('the rules file ships with the visibility line and the versioned CLI', () => {
   const text = rulesText()
   assert.match(text, /\[CONPORT\] Superpowers overlay: on/)
-  assert.match(text, /npx -y conport@\^0\.22\.0 plan import/)
+  assert.match(text, /npx -y conport@\^0\.23\.0 plan import/)
   assert.match(text, /<!-- conport-pull-tail -->/)
   assert.doesNotMatch(text, /\b(decision|doc|task)-\d+/)
 })
@@ -312,7 +312,7 @@ test('an idea task comes before the design, the spec closes it with awaiting-pla
   assert.match(brainstorming, /the design needs none/)
 
   const upload = step('Upload the spec')
-  assert.match(upload, /`npx -y conport@\^0\.22\.0 documents upload <draft> --doc-type spec --tags awaiting-plan`/)
+  assert.match(upload, /`npx -y conport@\^0\.23\.0 documents upload <draft> --doc-type spec --tags awaiting-plan`/)
   assert.match(upload, /link_items\(project=<project>, source_type='doc', source_id=N, target_type='task', target_id=<the idea task>, relationship='clarifies'\)/)
   assert.match(upload, /update_task\(project=<project>, task_id=<the idea task>, status='DONE', resolution=/)
   assert.match(upload, /close the idea task with a resolution naming the spec/)
@@ -326,11 +326,11 @@ test('an idea task comes before the design, the spec closes it with awaiting-pla
   assert.ok(upload.indexOf("status='DONE'") < upload.indexOf('Plan and build now?'), 'the question comes last')
 
   const plan = step('Plan')
-  assert.match(plan, /`npx -y conport@\^0\.22\.0 plan import <draft> --spec doc-N --milestone <id>`/)
+  assert.match(plan, /`npx -y conport@\^0\.23\.0 plan import <draft> --spec doc-N --milestone <id>`/)
   assert.match(plan, /the import of the plan creates the epic/)
   assert.match(plan, /roadmap rules/)
   assert.match(plan, /`spec_has_epic`/)
-  assert.match(plan, /`npx -y conport@\^0\.22\.0 plan import <draft> --spec doc-N --epic <id>`/, 'the epic of the former chain takes its plan by --epic')
+  assert.match(plan, /`npx -y conport@\^0\.23\.0 plan import <draft> --spec doc-N --epic <id>`/, 'the epic of the former chain takes its plan by --epic')
   assert.ok(plan.indexOf('--milestone <id>`') < plan.indexOf('--epic <id>`'), 'the new epic comes first')
   assert.doesNotMatch(plan, /\[--epic <id>\]/, 'the epic of a designed plan is not optional')
 })
@@ -510,7 +510,7 @@ test('the epic branch lives in every root of the epic', () => {
   const skill = conportTopic('Epic in its own branch')
   const section = oneLine(skill.slice(skill.indexOf('**Epic in its own branch.**'), skill.indexOf('ConPort does not track git')))
   const rules = paragraph(rulesText(), '**An epic across roots.**')
-  for (const [name, text, range] of [['the skill', section, '^0.17.0'], ['the rules', rules, '^0.22.0']]) {
+  for (const [name, text, range] of [['the skill', section, '^0.17.0'], ['the rules', rules, '^0.23.0']]) {
     assert.match(text, /the branch `epic-<id>` is made only in the roots that hold tasks of the epic, each in a worktree of its own/, name)
     assert.ok(text.includes('`npx -y conport@' + range + ' root path <root>`'), name)
     assert.match(text, /cut from that root's default branch/, name)
@@ -521,7 +521,7 @@ test('the epic branch lives in every root of the epic', () => {
   }
   // The release of an epic across roots, root by root, in the skill and in the step Finish.
   const finish = overlayStep(8)
-  for (const [name, text, range] of [['the skill', section, '^0.17.0'], ['the step Finish', finish, '^0.22.0']]) {
+  for (const [name, text, range] of [['the skill', section, '^0.17.0'], ['the step Finish', finish, '^0.23.0']]) {
     const merge = text.search(/in each root, `git merge --no-ff epic-<id>` into its base and its own push, in the order the plan of the epic gives/)
     const check = text.indexOf('then `npx -y conport@' + range + ' arch check` in each root')
     const clean = text.search(/then, in each root, the branch `epic-<id>` deleted, locally and on the server, and its worktree removed/)
@@ -532,6 +532,12 @@ test('the epic branch lives in every root of the epic', () => {
     const text = oneLine(readFileSync(join(AGENTS, file), 'utf8'))
     assert.match(text, /In a project of several roots the working dir is the worktree of the task's root, the repository the brief names: commit there, and never in the repository of another root/, file)
   }
+})
+
+test('delivery stays ordinary and a debt found after merge needs its own lease', () => {
+  assert.match(overlayStep(5), /ordinary.*arch_submit/i)
+  assert.match(overlayStep(6), /ordinary.*model_portion/i)
+  assert.match(overlayStep(8), /arch check.*code_portion_stale.*arch_debt.*before reading/i)
 })
 
 test("the overlay hands a reviewer BASE and HEAD of the task's root", () => {

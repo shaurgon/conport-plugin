@@ -79,23 +79,48 @@ milestone. Do not infer a milestone or count growth locally. The same
 refusal can apply when re-parenting, converting a Bug to an ordinary task,
 or reopening a cancelled ordinary task through `update_task`.
 
-**Plan import.** Every run of `npx -y conport@^0.22.0 plan import <file>`,
+**Plan import.** Every run of `npx -y conport@^0.23.0 plan import <file>`,
 including edits after `plan pull`, checks the selected document in the same
 project before writing. Selection order is `--spec doc-N`, the single spec
 that clarifies the epic, then `spec_doc_id` in `<file>.conport.json`.
 `--epic <id>` alone suffices with one linked spec. Resolve conflicting or
 multiple specs first. A missing, invalid, deleted or non-spec sidecar
-reference cannot establish a spec. Refusal leaves even the sidecar untouched.
+reference cannot establish a spec. A failed spec check leaves the sidecar untouched.
 Success links both documents to the epic with `clarifies`, the plan to its
 tasks with `clarifies` and description `Task N`, and `plan -derived_from-> spec`.
-Retries preserve numbers and fill missing links. After an interrupted import
-with just the plan linked, use `--epic <id> --spec doc-N` for the same epic.
+
+**Recovering an import.** Keep the file and `<file>.conport.json` together.
+`plan pull` saves the server's `document_hash` alongside the file checks
+`sha256` and `tail_sha256`. The CLI checks the source project, document
+and hash before writing and verifies the raw plan after writing markers.
+An old sidecar can prove the base with a `sha256` matching the raw body.
+Without a proven base only a verified replay is safe, even with `--epic`.
+
+On a late conflict or lost response stop. Keep the `partial` sidecar and
+compare the raw plan, markers, tasks and links with the recorded numbers.
+Keep existing work and `awaiting-plan`. If only the plan was linked,
+reuse `--epic <id> --spec doc-N` for that epic. On divergence save both
+local files separately, run `npx -y conport@^0.23.0 plan pull <epic>`
+in the original project and team, and carry over only missing edits above
+`<!-- conport-pull-tail -->`. Reconcile existing markers before a new
+import. Reuse task numbers and fill only missing links. Never resend a
+stale body with a newer hash.
+
+**CLI refusals.** Check completed actions before continuing. Do not launch
+work on a refusal.
+
+| Code | Commands | One action |
+|---|---|---|
+| `document_write_unknown` | `plan import`, `superpowers migrate`, `documents upload`, document writes through `conport api`, `proposal accept` and `proposal decline` | Reread the raw document to verify what was saved. |
+| `document_hash_missing` | `conport epic`, `proposal accept` and `proposal decline` | Read again after the server is updated. |
+| `task_write_unknown` | `proposal accept` and `proposal decline` | Verify the proposal, tasks and links before another run. A task or link may already exist even if the state line is unchanged. |
+| `proposal_state_missing` | `proposal accept` and `proposal decline` | Restore the state line in the proposal. |
 
 **Plan import refusals:** `plan import` refuses before it writes anything:
 - `plan_missing_final_review`: a first import of a plan whose last section is not `Final review` — add a last section `### Task N: Final review` and import again.
 - `plan_section_needs_task`: a new section without a task marker in an epic whose plan has started — file the task with `add_task` first (the person approves it), then put its marker under the heading.
 - `spec_has_epic`: an import with `--spec` and no `--epic` of a spec that already clarifies an open epic — import again with the `--epic <id>` the refusal names.
-- `spec_required` — No spec was found for the plan. For an existing epic, link the spec to the epic with `clarifies` and retry. For a new epic, run `npx -y conport@^0.22.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>` with the original project and team.
+- `spec_required` — No spec was found for the plan. For an existing epic, link the spec to the epic with `clarifies` and retry. For a new epic, run `npx -y conport@^0.23.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>` with the original project and team.
 - `milestone_required`: an import that would create a new epic without `--milestone` — ask the person which milestone the epic goes to and import again with `--milestone <id>`.
 
 With both missing, `spec_required` comes first. The CLI's retry uses its exact
@@ -106,7 +131,7 @@ the team option when absent and the brackets in all cases.
 checking the report. An ordinary document upload can store a plan without
 starting an epic.
 
-- `npx -y conport@^0.22.0 superpowers migrate` moves anchored plans of closed
+- `npx -y conport@^0.23.0 superpowers migrate` moves anchored plans of closed
   epics and leaves open ones in place. Keep all existing outgoing
   `derived_from` links to verified specs. If none exist, check the design
   anchor at the `**Spec:**` or `**Спека:**` path and the plan's own
@@ -117,7 +142,7 @@ starting an epic.
   and reason when no spec link results. Reconcile old specs after plans,
   checking anchors and handling differences by amendment or manual review.
   A spec alone needs no plan.
-- `npx -y conport@^0.22.0 superpowers relink` converts `Plan: [[doc-M]]`
+- `npx -y conport@^0.23.0 superpowers relink` converts `Plan: [[doc-M]]`
   into a plan-to-task `clarifies` even without `Spec:`. Only `· Task K` adds
   `Task K` to a new link. Preserve an existing description. A consistent
   pair adds `plan -derived_from-> spec`. Remove converted lines on apply,
@@ -126,12 +151,29 @@ starting an epic.
   all tasks and existing links are considered. A later pair counts, a link
   to `other` does not. The field is `[]` when all plans have specs.
 
+**Confirming replacements.** If the file differs from an existing document
+and its sidecar cannot prove the base in that project, preview reports
+`diverged`. Compare the file with the raw document in the project named
+in the report. For each replacement you verify, pass the matching
+`--expected_hash doc-N=<hash>` on both preview and apply. Repeat the flag
+for multiple documents in that same project.
+
+```
+npx -y conport@^0.23.0 superpowers migrate --expected_hash doc-PLAN=<plan_hash> --expected_hash doc-SPEC=<spec_hash>
+npx -y conport@^0.23.0 superpowers migrate --apply --expected_hash doc-PLAN=<plan_hash> --expected_hash doc-SPEC=<spec_hash>
+```
+
+Only apply after checking the new preview. A pair cannot override a spec
+that still needs manual reconciliation. Without proof the file stays
+`diverged`. On a conflict keep the failed file and its related specs for
+fresh comparison. Never use a later hash to force the old replacement.
+
 **Two files for one closed epic.** Merge manually before running
 `superpowers migrate` again. Never use `plan import` to merge history.
 
 1. Fold additions into the first file if present. If it already moved to
    `doc-M`, combine its stored body with the additions in the remaining
-   file. For one epic without specs, run `npx -y conport@^0.22.0 plan pull doc-M`
+   file. For one epic without specs, run `npx -y conport@^0.23.0 plan pull doc-M`
    and use only the body above `<!-- conport-pull-tail -->`. With multiple specs go straight
    to `get_document(project=<project>, document_id=M, raw=true)`. Preserve
    every spec link to the epic.
@@ -143,7 +185,8 @@ starting an epic.
 3. Check every previous task link against the merged markers. Require each
    marker and section number exactly once. Leave just one merged input and
    check the preview for that epic and `updated` on the same document if
-   already moved. Only then run `npx -y conport@^0.22.0 superpowers migrate --apply`.
+   already moved. For a replacement use the verified pairs on preview
+   and apply as in *Confirming replacements* above.
    Successful migration removes the migrated file.
 
 **Refusals:** the hierarchy invariants come back as structured errors:
@@ -681,6 +724,13 @@ verification channel.
 
 Edit fields, move the milestone (`sequence`) or close it (`status` + `resolution`).
 
+For automatic closure refresh `get_agenda` after the last epic closes.
+Only on a fresh `roadmap.current.close_action` for an ordinary milestone use
+`update_milestone(project, milestone_id, status="DONE", resolution=summary, as_model_lead=true)`.
+The server rechecks the lead, current milestone and readiness together.
+On `milestone_action_stale` reread the roadmap. Never retry a refusal
+manually. Releases require a separate manual decision, as in the example.
+
 ```
 mcp__conport__update_milestone({
   project: <project>,
@@ -700,6 +750,7 @@ mcp__conport__update_milestone({
 | is_release | boolean | no | Set / clear the release marker |
 | status | string | no | OPEN \| DONE \| CANCELLED. DONE requires every epic of the milestone to be closed; CANCELLED is allowed in any state |
 | resolution | string | no | Required when closing — what was delivered (DONE) or why it was dropped (CANCELLED). The close also logs a progress entry carrying it |
+| as_model_lead | boolean | no | Defaults to false. With true send only DONE and a nonblank resolution besides the address. Releases are excluded. |
 
 **Returns (slim):** `id`, `summary`, `sequence`, `is_release`, `status` — same
 post-write verification channel as `add_milestone`.

@@ -161,7 +161,7 @@ whose tasks take more than one review round, gets an integration branch
 off main), and the agent coordinating the epic (the orchestrator) works in
 that worktree, not in the main checkout.
 
-- **On resume** run \`npx -y conport@^0.22.0 epic show N -p P\` for epic N
+- **On resume** run \`npx -y conport@^0.23.0 epic show N -p P\` for epic N
   (add \`--json\` for structured output). Each child shows its round,
   current verdict and one suggested \`next\`. A verdict counts only in
   its own round until an addendum. Compare assignments by handle. For
@@ -187,7 +187,7 @@ that worktree, not in the main checkout.
   assert.ok(settings.includes('a missing key is never'))
   assert.ok(settings.includes('[CONPORT] Superpowers overlay: on'))
   const overlay = topic('overlay', 'superpowers-overlay', 'ConPort Superpowers overlay')
-  assert.equal(overlay.match(/conport@\^\d+\.\d+(?:\.\d+)?/)[0], 'conport@^0.22.0')
+  assert.equal(overlay.match(/conport@\^\d+\.\d+(?:\.\d+)?/)[0], 'conport@^0.23.0')
   inOrder(readSection(overlay, 'The flow'), [
     'documents upload <draft> --doc-type spec --tags awaiting-plan',
     'plan import <draft> --spec doc-N --milestone <id>', '6. **Execution.**',

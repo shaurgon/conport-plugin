@@ -18,10 +18,11 @@ picking the right tool for each piece:
   this project, or the call is refused).
 - **Reusable pattern learned** → `mcp__conport__log_pattern` (name +
   description + tags).
-- **Focus / open questions drift** → `mcp__conport__update_active_context`
-  (field: `current_focus` or `open_questions`). `current_focus` is usually
-  updated automatically by the task-status hook — write it by hand only to
-  override.
+- **Shared direction and open questions** → `mcp__conport__update_active_context`
+  with `open_questions` or, only for an agreed change of direction, a manual
+  `current_focus`. This also applies at release. Taking a task IN_PROGRESS
+  affects your personal focus at the next `init`. Never copy either
+  `active_context.current_focus` or `active_context.project_focus` back.
 
 It deliberately does **not** write:
 - Code diffs (those live in git).

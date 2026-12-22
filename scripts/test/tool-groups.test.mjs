@@ -26,12 +26,12 @@ const groups = {
   model: [
     'arch_submit', 'arch_withdraw', 'arch_source', 'arch_sources', 'arch_names', 'arch_get',
     'arch_entity', 'arch_lookup', 'arch_status', 'arch_scenarios', 'arch_scenario',
-    'arch_backfill', 'project_onboarding',
+    'arch_model_lead', 'arch_debt', 'arch_backfill', 'project_onboarding',
   ],
   knowledge: [
     'log_pattern', 'update_pattern', 'list_patterns', 'link_items', 'get_linked',
     'link_project', 'get_project_links', 'unlink_project', 'search', 'recent_activity',
-    'item_history', 'assemble_context', 'list_context_recipes', 'audit_doc_l1_coverage',
+    'item_history', 'conport item-history', 'assemble_context', 'list_context_recipes', 'audit_doc_l1_coverage',
     'gap_list', 'gap_stats', 'answer_question', 'get_agenda', 'get_routine_config',
     'set_routine_config', 'routine_run_start', 'routine_run_finish', 'list_routine_runs',
     'get_estimation_stats', 'add_convention', 'add_error_solution', 'list_conventions',

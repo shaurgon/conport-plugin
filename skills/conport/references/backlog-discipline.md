@@ -174,6 +174,12 @@ interface, the order of steps, a structure — changes the spec in the same task
 with the block tools (`update_block`, `insert_block`), before the task is
 closed. Otherwise the spec and the code part ways without anyone noticing.
 
+- Before either block write, select the ULID with `list_blocks` and check
+  the target with `get_block`. Match both `document_hash` values and pass
+  that hash as `expected_hash`. Rebuild on a fresh read after a conflict.
+  For an uncertain result check raw text before continuing. Follow the
+  skill's *POST-WRITE VERIFICATION*. A changed claim needs a new spec
+  with `supersedes`.
 - "The epic is closed" and "the code is the source of truth" are no reasons to
   skip it: a spec stays the description of the system until another spec
   replaces it.
