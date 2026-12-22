@@ -39,6 +39,11 @@ drift. Edit the original, or author an addendum with an explicit callout
 (`> [!extends] [[doc-N]]` / `> [!supersedes] [[doc-N]]`); default to
 `> [!relates-to]` when unsure.
 
+After writing a document, check similar_documents for earlier editions and
+shared material. Read the matching documents before choosing how to link
+them. A suggestion never authorizes a merge or deletion. The fields are
+described under [add_document](./tools-documents.md#add_document).
+
 → Deep detail: live docs `projects/block-model`, `projects/spec-append-only`,
 `core/documentation-callouts`; full agent reference in
 `references/documentation_graph.md`.

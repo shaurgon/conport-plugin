@@ -370,17 +370,17 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   // No CLI before 0.11.0 reads `.conport.json`: a range below it runs on the
   // variable alone, so after the move a recipe loses its project or writes into
   // the project a stale variable names. The onboarding procedure runs `history`,
-  // which comes with 0.15.0. Project roots need 0.17.0 and epic show needs 0.21.0.
+  // which comes with 0.15.0. Project roots need 0.17.0, epic show needs 0.21.0 and the similar-document advice of plan import needs 0.22.0.
   const files = {
-    'SKILL.md': '^0.21.0',
-    'references/superpowers-overlay.md': '^0.21.0',
+    'SKILL.md': '^0.22.0',
+    'references/superpowers-overlay.md': '^0.22.0',
     'references/command_list.md': '^0.17.0',
     'references/backlog-discipline.md': '^0.17.0',
     'references/checklist.md': '^0.17.0',
-    'references/dispatch.md': '^0.21.0',
-    'references/epic.md': '^0.21.0',
-    'references/planning.md': '^0.21.0',
-    'references/task-hierarchy.md': '^0.21.0',
+    'references/dispatch.md': '^0.22.0',
+    'references/epic.md': '^0.22.0',
+    'references/planning.md': '^0.22.0',
+    'references/task-hierarchy.md': '^0.22.0',
     'references/task-review.md': '^0.17.0',
     'references/model-code.md': '^0.17.0',
     'references/model-debts.md': '^0.17.0',
@@ -389,7 +389,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
     'references/project-model.md': '^0.17.0',
     'references/roots.md': '^0.17.0',
     'references/tools-session.md': '^0.17.0',
-    'references/tools-tasks.md': '^0.21.0',
+    'references/tools-tasks.md': '^0.22.0',
     'references/tools-documents.md': '^0.17.0',
     'references/tools-model.md': '^0.17.0',
     'references/tools-knowledge.md': null,
@@ -422,7 +422,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   for (const [group, heading, command] of [
     ['session', 'init', '^0.17.0 root add'],
     ['session', 'Roots', '^0.18.0 root rebind'],
-    ['tasks', 'add_task', '^0.21.0 plan import'],
+    ['tasks', 'add_task', '^0.22.0 plan import'],
     ['documents', 'add_document', '^0.17.0 documents upload'],
     ['documents', 'conport history', '^0.17.0 history'],
     ['model', 'Project model', '^0.17.0 arch check'],
@@ -431,7 +431,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
     assert.ok(body.includes('npx -y conport@' + command), heading)
   }
   const fails = flat(read('references/superpowers-overlay.md').split('## When the CLI fails')[1])
-  assert.match(fails, /a `npx -y conport@\^0\.21\.0 …` command fails/)
+  assert.match(fails, /a `npx -y conport@\^0\.22\.0 …` command fails/)
 })
 
 // The entry is the section that quotes the root line, under whatever heading the release gave it.

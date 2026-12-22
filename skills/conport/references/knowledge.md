@@ -45,6 +45,9 @@ stored.
 | Un-retire a decision | `reactivate_decision` |
 | "Which decisions were written by hand?" | `list_decisions` with `source` (`manual` \| `progress_extraction` — the latter only for decisions extracted from progress entries before that extraction was removed; nothing is extracted from `log_progress` now) |
 
+When recording a new decision, date each observation about the current state
+and name its source. Keep it separate from the rule.
+
 ### Progress
 
 | Trigger | Tool |

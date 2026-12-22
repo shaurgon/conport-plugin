@@ -31,6 +31,31 @@ mcp__conport__add_document({
 landed. The body is split into blocks on the
 write itself; their embeddings follow in the background.
 
+**Similar documents.** After `add_document` or a full body replacement with
+`update_document` (including an accepted spec amendment), the response adds
+`similar_documents`. It compares the accepted body with other active documents
+in this project, including plans. Reads, metadata changes and individual block
+edits skip this check.
+
+By default up to five matches give `ref`, `title`, `doc_type`, `block_coverage`,
+`window_coverage`, `window_jaccard` and `supersedes` (existing whole-document
+pairs with `from` and `to`). Coverage measures overlap against the smaller
+document, counting repeated blocks only as often as both contain them.
+Window scores use sets of five consecutive words. Jaccard measures overlap
+against the union.
+
+`similar_documents_status` is `complete` for a full scan, `partial` for a
+limited scan, `unavailable` if the check failed or `disabled` when switched off.
+`similar_documents_truncated` flags more matches or a partial scan. Even an
+empty list carries a status. The write succeeded. Never retry it for advice.
+Read the matches to distinguish revisions from separate measurements or a
+spec and its plan. Suggestions never link, merge or delete documents.
+
+`conport plan import` includes these fields beside `plan_doc` in JSON.
+`conport superpowers migrate --apply` includes them in each `files[]` entry
+for a written spec or plan. Previews, skipped writes, tag-only changes and
+older servers omit the fields. Absence means no advice was returned.
+
 **Errors:** a call without `doc_type` fails before anything is written, with
 the action `name the document type: spec, architecture, runbook, api_docs, tutorial, meeting_notes, plan or other`.
 REST answers the same action with 422 on `POST /api/v1/projects/{project}/documents`
@@ -90,6 +115,10 @@ For surgical single-block edits, prefer `update_block` (skips the parse/reconcil
 with a portion of the project model, `model_portion` when the portion is stale
 after the edit or the edit changed blocks the portion does not claim (see
 *update_block*).
+
+Only a successful full `content` write also returns `similar_documents`,
+`similar_documents_status` and `similar_documents_truncated` as described
+under `add_document`. Metadata-only updates skip the comparison.
 
 **Errors:** a `doc_role='derived_view'` document rejects any body change (a
 derived view is a render, kept as it was rendered); a spec body edit without `change_kind`,

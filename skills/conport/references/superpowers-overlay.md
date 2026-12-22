@@ -68,7 +68,7 @@ creates).
    and the end gap hunt of the epic read it beside the spec.
 3. **Approval.** The user reads and approves the draft with the findings in it.
 4. **Upload the spec, once.**
-   `npx -y conport@^0.21.0 documents upload <draft> --doc-type spec --tags awaiting-plan`
+   `npx -y conport@^0.22.0 documents upload <draft> --doc-type spec --tags awaiting-plan`
    → `doc-N`. Delete the draft. The tag `awaiting-plan` says the spec waits
    for its plan; no epic is created now — the import of the plan creates the
    epic (step 5). When the design started from an idea task, link the spec to
@@ -79,7 +79,7 @@ creates).
    `update_task(project=<project>, task_id=<the idea task>, status='DONE', resolution='Spec doc-N')`.
    Until the plan, the spec is not edited; if it must be, edit it with
    ConPort's block tools (`update_block`, `insert_block`, an `amend` change).
-   For a local copy run `npx -y conport@^0.21.0 documents get doc-N` →
+   For a local copy run `npx -y conport@^0.22.0 documents get doc-N` →
    `.superpowers/docs/doc-N.md`. Then ask the person one question:
 
    ```
@@ -93,14 +93,14 @@ creates).
    the writing-plans format (`### Task N: <title>`). After the user approves it,
    ask the person which milestone the epic goes into, naming the open
    milestones by the project's roadmap rules, then:
-   `npx -y conport@^0.21.0 plan import <draft> --spec doc-N --milestone <id>`
+   `npx -y conport@^0.22.0 plan import <draft> --spec doc-N --milestone <id>`
    — `<id>` is that milestone, and the import of the plan creates the epic: it
    writes the `plan` document, the epic in that milestone with the spec and
    the plan linked to it by `clarifies`, the epic's tasks, and takes the tag
    `awaiting-plan` off the spec. A spec that already clarifies an epic — one
    made with its spec before this flow — is refused with `spec_has_epic`,
    which names that epic: import into it with
-   `npx -y conport@^0.21.0 plan import <draft> --spec doc-N --epic <id>`, which
+   `npx -y conport@^0.22.0 plan import <draft> --spec doc-N --epic <id>`, which
    takes the tag off too. Every import, including a retry or an edit after
    `plan pull`, first verifies a `spec` in the same project. It checks
    `--spec`, the epic's single linked spec, then the sidecar's `spec_doc_id`
@@ -143,10 +143,16 @@ creates).
    plan names its journal entries. An epic whose plan was imported without the
    section is finished under the rule it started with.
 
-   **Submit the portion of the spec.** Right after the import, before any task
-   starts, submit what the spec says about the system as its portion of the
-   project model — the section "PROJECT MODEL" of the conport skill holds the
-   rules. The behaviour the spec describes — exchanges between participants,
+   **Submit the portion of the spec.** When reusing a spec, read its model_role
+   first. If it is none or history, restore structure with a metadata-only
+   update_document and verify the returned role. Rebuild the portion from the
+   current blocks, including its scenarios, review it and submit it before
+   starting any tasks. Restoring the role alone does not restore withdrawn work.
+
+   Right after the import, before any task starts, submit what the spec says
+   about the system as its portion of the project model. Follow the rules in
+   "PROJECT MODEL" of the conport skill.
+   The behaviour the spec describes — exchanges between participants,
    the life of one thing, a process with branches — goes in the same portion,
    as its `scenarios` (the part "Scenarios" of that section). Read the names
    of the model (`arch_names`, every page), the scenarios (`arch_scenarios`)
@@ -155,19 +161,19 @@ creates).
    Before submitting it, review it in the order the part *The review of a
    document portion* of that section gives: build the
    reviewer's input with
-   `npx -y conport@^0.21.0 arch review-input doc-N --portion .superpowers/drafts/<date>-<topic>-portion.json -o <dir outside the worktree>`,
+   `npx -y conport@^0.22.0 arch review-input doc-N --portion .superpowers/drafts/<date>-<topic>-portion.json -o <dir outside the worktree>`,
    run the reviewer (`conport:model-reviewer` in Claude Code), resolve every
    finding, recheck once when something was fixed, and put the report into
    `review` of the portion. Then submit it:
    `arch_submit(project=<project>, portion=<the portion>)` or
-   `npx -y conport@^0.21.0 arch submit .superpowers/drafts/<date>-<topic>-portion.json`.
+   `npx -y conport@^0.22.0 arch submit .superpowers/drafts/<date>-<topic>-portion.json`.
    A refusal lists every error with its action: take them all and submit
    again — a part the spec introduces (a component, an interface, data or a
    setting) without an owner in the model is refused `part_without_owner`:
    claim `contains` to it from the entity that holds it. Delete the file and
    the input directory once the portion is accepted. If the spec is amended later, read the portion back with
    `arch_source`, bring it in line, review it again and submit it again.
-6. **Execution.** `npx -y conport@^0.21.0 plan pull <epic>` →
+6. **Execution.** `npx -y conport@^0.22.0 plan pull <epic>` →
    `.superpowers/plans/doc-M.md`. Use the pulled plan with `task-brief`.
    Keep the adjacent `<file>.conport.json` for import and finish. The task
    journal holds briefs, reports, reviews and fixes. Check the task's status
@@ -187,7 +193,7 @@ creates).
    who leads it. When another person leads the epic, the server answers
    `task_assigned_to_other`: tell your person `the epic is led by <name>` (the
    email, else the handle) and take nothing over — `take_over=true` only on
-   their word, which a launch with `npx -y conport@^0.21.0 prompt … --take-over`
+   their word, which a launch with `npx -y conport@^0.22.0 prompt … --take-over`
    carries. A child of the epic assigned to another person is neither taken
    nor dispatched by the lead session: its assignee leads it in their own
    session from the epic branch and merges it into the epic branch.
@@ -196,8 +202,8 @@ creates).
    repository of its own, the branch `epic-<id>` is made only in the roots
    that hold tasks of the epic, each in a worktree of its own. The lead session
    works in the branch of its own root (the `--worktree` and `--base` of
-   `npx -y conport@^0.21.0 prompt epic`), finds the repository of every other
-   root with `npx -y conport@^0.21.0 root path <root>` and adds the branch
+   `npx -y conport@^0.22.0 prompt epic`), finds the repository of every other
+   root with `npx -y conport@^0.22.0 root path <root>` and adds the branch
    there, cut from that root's default branch; a refusal `root_path_unknown`
    is a question to the person. A task works in the worktree of its root
    (`root` of the task): its branch is cut from `epic-<id>` of that root, its
@@ -264,7 +270,7 @@ creates).
    Both return findings in their answers.
 
    **Ordinary dispatch.** Send P, N, R, the role, constraints, one action
-   below and `npx -y conport@^0.21.0 journal get --task N --entry B -p P`.
+   below and `npx -y conport@^0.22.0 journal get --task N --entry B -p P`.
    Include the reviewer instructions under *Review boundaries* below in
    every review assignment. Both modes use the same status and round checks.
    Require `HEAD=<full result SHA>` first on report and fix. Require
@@ -299,7 +305,7 @@ creates).
    ```
 
    Use the lead's CLI invocation (keep the exact version from a generated
-   prompt, otherwise `npx -y conport@^0.21.0`). Always fill RULES with the
+   prompt, otherwise `npx -y conport@^0.22.0`). Always fill RULES with the
    project's Git, check and response language constraints. For a reviewer
    also put the applicable reviewer instructions from *Review boundaries*
    below in RULES.
@@ -358,7 +364,7 @@ creates).
    Sign as directed in B. Write the full body once through
    `add_task_journal_entry(project=<project>, task_id=<N>, kind=<kind>, author=<signature>, body=<body>)`
    or stdin, for example
-   `npx -y conport@^0.21.0 journal add --task N --kind review --verdict changes_requested --author "reviewer:$AGENT" --body-file - -p P`.
+   `npx -y conport@^0.22.0 journal add --task N --kind review --verdict changes_requested --author "reviewer:$AGENT" --body-file - -p P`.
    Only a review takes the separate `verdict` argument (`approve` or
    `changes_requested`). Explain the verdict and findings in the body.
    On a lost response check the journal for this assignment and content
@@ -411,7 +417,7 @@ creates).
    main, the current epic tip, an unchecked report or the latest brief.
 
    **Recover an Orca result.** On restart use
-   `npx -y conport@^0.21.0 epic show <epic> -p P` for the current cards.
+   `npx -y conport@^0.22.0 epic show <epic> -p P` for the current cards.
    It neither consumes messages nor verifies workers, Git or CI.
    For an open task without a new entry, run `orca orchestration worker-list --run <run> --json --full`. For each unfinished dispatch read `orca orchestration brief --dispatch <id>` and match the preamble `<P> task-<N> · <ROLE> · brief <B> · round <R>`. If no match or several, clarify with participants before dispatching again.
    For each notification apply these checks in order. Stop at the first outcome.
@@ -429,7 +435,7 @@ creates).
       Match the full assignment, receipt, dispatch ID and recipient. For a
       continuation also match its message back to the original implementer.
       Recover P, N, B, role, R, W, V and bounds as applicable. Read E by
-      `npx -y conport@^0.21.0 journal get --task N --entry E -p P` and
+      `npx -y conport@^0.22.0 journal get --task N --entry E -p P` and
       B and referenced entries by ID, or use
       `get_task_journal_entry(project=<project>, task_id=<N>, entry_id=<E>)`.
       Match DISPATCH, kind, signature, round, work tip and review BRIEF and
@@ -443,7 +449,7 @@ creates).
    4. Read a fresh task card and all entries including addenda with
       `list_task_journal(project=<project>, task_id=<N>, include_body=true)`,
       following `offset=next_offset` until exhausted, or
-      `npx -y conport@^0.21.0 journal get --task N -p P`. Silently skip a late
+      `npx -y conport@^0.22.0 journal get --task N -p P`. Silently skip a late
       result if verified history supersedes E or explains a later state.
       Otherwise require REVIEW in entry round R after report or fix with
       no current verdict, REVIEW R with current `approve` after approval,
@@ -467,19 +473,19 @@ creates).
    and retain the worktree. Remove it only after closure if permitted.
    Recover the integration result of the epic itself as described in
    *Epic in its own branch*. Never reopen a closed child to log it.
-7. **Editing the plan during the work.** `npx -y conport@^0.21.0 plan pull <epic>`
+7. **Editing the plan during the work.** `npx -y conport@^0.22.0 plan pull <epic>`
    → edit the pulled file above the line `<!-- conport-pull-tail -->` →
-   `npx -y conport@^0.21.0 plan import <pulled file>` →
-   `npx -y conport@^0.21.0 plan pull <epic>` again (it rewrites the tail with the terminal task under its new
+   `npx -y conport@^0.22.0 plan import <pulled file>` →
+   `npx -y conport@^0.22.0 plan pull <epic>` again (it rewrites the tail with the terminal task under its new
    number) → continue SDD. Once execution has started, section numbers never
    change: a new section takes the next free number, and a section no longer
    needed is not removed from the plan — its task is set to `CANCELLED` in
    ConPort with a resolution. The SDD ledger and `task-brief` key on the
    section number. When `plan import` refuses because `<file>` and ConPort's
    plan have both changed since pull: move `<file>` aside to
-   `<file>.mine.md`, run `npx -y conport@^0.21.0 plan pull <epic> -o <file>`,
+   `<file>.mine.md`, run `npx -y conport@^0.22.0 plan pull <epic> -o <file>`,
    carry your edits over from `<file>.mine.md`, then run
-   `npx -y conport@^0.21.0 plan import <file>` again in the same project and team.
+   `npx -y conport@^0.22.0 plan import <file>` again in the same project and team.
 
    A finding is never a new section: it is a fix round (the section BACKLOG
    DISCIPLINE of the conport skill). A new section in an epic whose plan has
@@ -491,11 +497,11 @@ creates).
    and no other; after it,
    `add_task(project=<project>, parent_task_id=<epic>, title=<title>, description='Why not a fix round: …')`
    — the plugin's hook lets it through after the person's yes (elsewhere wait
-   for an explicit yes in the chat); then `npx -y conport@^0.21.0 plan pull <epic>`,
+   for an explicit yes in the chat); then `npx -y conport@^0.22.0 plan pull <epic>`,
    a section with the next free number and the marker
    `<!-- conport-task: <id> -->` of that task under its heading,
-   `npx -y conport@^0.21.0 plan import <pulled file>`,
-   `npx -y conport@^0.21.0 plan pull <epic>` again. `plan import` refuses a new
+   `npx -y conport@^0.22.0 plan import <pulled file>`,
+   `npx -y conport@^0.22.0 plan pull <epic>` again. `plan import` refuses a new
    section without a marker in an epic whose plan has started with
    `plan_section_needs_task` and one action: file the task with add_task first
    (the person approves it), then put its marker under the heading.
@@ -512,7 +518,7 @@ creates).
 
    In a project whose model has `code` sources (`arch_sources` lists them):
    once an epic that changed the code is merged, run
-   `npx -y conport@^0.21.0 arch check` in the repository root on the main
+   `npx -y conport@^0.22.0 arch check` in the repository root on the main
    branch — there it also sends the facts of git. Then, for each debt
    `code_portion_stale` it brings, read the paths its `detail` names, bring
    the portion in line with the code with `arch_source` and submit it again —
@@ -527,7 +533,7 @@ creates).
 
    In a project of several roots the release goes root by root: in each root,
    `git merge --no-ff epic-<id>` into its base and its own push, in the order
-   the plan of the epic gives; then `npx -y conport@^0.21.0 arch check` in each
+   the plan of the epic gives; then `npx -y conport@^0.22.0 arch check` in each
    root, as above, from the repository of that root; then, in each root, the
    branch `epic-<id>` deleted, locally and on the server, and its worktree
    removed.
@@ -536,7 +542,7 @@ creates).
 
 The CLI reads its API key from `CONPORT_API_KEY` in the environment, else
 from `~/.config/conport/conport.key` — the key alone, one line — never from
-the plugin's settings. When a `npx -y conport@^0.21.0 …` command fails with
+the plugin's settings. When a `npx -y conport@^0.22.0 …` command fails with
 `CONPORT_API_KEY is not set`, the one action is: put the key, and only it, in
 `~/.config/conport/conport.key` and retry. A line about `~/.config/conport/.env`
 or `conport.key` names its own action: do it and retry. When it fails with `No project specified`, or with

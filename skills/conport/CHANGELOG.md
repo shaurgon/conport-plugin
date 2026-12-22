@@ -1,5 +1,23 @@
 # conport changelog
 
+## 28.3.1
+
+- Release notes: the entry on citation checks no longer names a CLI version.
+
+## 28.3.0
+
+- Before citing a decision, the skill follows the evidence in `citation_check`,
+  dates observations and verifies implementation and release separately.
+  It explains which choices remove scenarios after an epic is cancelled.
+  The overlay restores the role of a reused spec and calls for rebuilding,
+  reviewing and resubmitting its portion with its scenarios.
+- The skill asks agents to read similar documents before linking them.
+  `conport plan import` reports `similar_documents`, `similar_documents_status`
+  and `similar_documents_truncated` beside `plan_doc`. In
+  `conport superpowers migrate --apply`, each written plan or spec carries
+  these fields in `files[]`. Missing advice never requires a repeat import.
+- Commands now run the conport CLI release that reports similar documents.
+
 ## 28.2.0
 
 - Start with the session rules and open the installed topic before acting.

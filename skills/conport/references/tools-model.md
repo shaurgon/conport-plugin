@@ -460,6 +460,10 @@ or null, `state_reason` — `no_living_source` for an entity the server folded
 `removed` because no living source holds it (only history, archived or
 replaced documents, or mentions), else null.
 
+Each row of `decisions[]` also carries `age_days`, `deprecated_at`,
+`deprecation_reason` and the brief `citation_check` described under
+`get_decision`. These checks leave maturity unchanged.
+
 **Refusals:** `entity_not_found`.
 
 | Tool | Required params | Notes |

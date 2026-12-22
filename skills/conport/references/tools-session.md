@@ -120,6 +120,10 @@ an epic another person leads; `reconciliation.stale_tasks`, `review_tasks` and
 `total_in_progress` and `total_review` stay project-wide. A Private Team answer
 carries none of these keys and filters nothing.
 
+The five most recent decisions in `recent_decisions.decisions[]` carry the
+brief `citation_check` described under `get_decision`, even with
+`questions=false`. The check leaves the order and total unchanged.
+
 **`questions`.** Knowledge-base gaps are resolved by the server's daily pass; a gap only a person can decide becomes a question.
 Each one carries `id`, `gap_type`, `text` (English, with the names filled in),
 `options` (2–3, each `key`, `label` and `effect` — what the server does on that
@@ -127,6 +131,14 @@ answer) and `default` (the `key` taken when nobody answers). Ask the user each
 one, in their language, before the work starts, and pass the choice to
 `answer_question`; a question left unanswered gets no call. A question handed
 out twice without an answer is settled by its default.
+
+For `gap_type=cancelled_epic_portion`, `questions[]` groups cancelled epics
+into one question per spec with a model portion. Specs already marked
+`history` or `none` are excluded. A linked DONE or IN_PROGRESS epic protects
+the portion, as does a TODO, BLOCKED or PARKED epic linked after the last
+cancellation or with uncertain timing. Cancellation alone changes nothing.
+Explain the effects under `answer_question` before asking. Onboarding
+inventory and `questions=false` suppress this question.
 
 **Refusals** (a dict with `error`):
 
@@ -650,7 +662,7 @@ mcp__conport__list_decisions({
 | offset | integer | no | Pagination offset (default: 0) |
 | tags | array | no | Filter by tags |
 | source | string | no | Filter by provenance: `manual` (hand-written) \| `progress_extraction` (extracted from progress entries before that extraction was removed; no new ones appear) |
-| only_current | boolean | no | Drop superseded and deprecated decisions, leaving only what still holds (default: false) |
+| only_current | boolean | no | Drop superseded and deprecated decisions (default: false) |
 
 **Returns:** `decisions` (newest first — `id`, `summary`, `rationale`,
 `implementation_details`, `tags`, `source`, `extracted_from_progress_id`,
@@ -658,7 +670,8 @@ mcp__conport__list_decisions({
 annotation `currency` / `superseded_by` / `superseded_by_patterns` /
 `age_days`) and `total`. Decisions absorbed into a pattern are left out;
 `only_current` filters after the count, so `total` still reports the
-pre-filter number.
+pre-filter number. Each row in `decisions[]` includes the brief `citation_check`
+described under `get_decision`. The check leaves pagination unchanged.
 
 **Refusals:** `invalid_source` for a `source` value outside the vocabulary.
 
@@ -689,6 +702,53 @@ mcp__conport__get_decision({
 replaced it) and `superseded_by_patterns` (the patterns it was absorbed into).
 A decision absorbed into a pattern is `superseded`, never `current`. An
 unknown decision is an error.
+
+**Before citing.** Read the full `citation_check` at the root of `get_decision`.
+The check also appears on retired decisions. Follow explicit replacements
+first and read the reason for retirement. A `derived_from` link alone leaves
+`currency` unchanged. Even a current decision can contain a dated observation.
+
+Each entry in `candidates` gives a `kind`, project-local `ref`, short `reason`,
+UTC time `at` and its `date_basis`. Check which event the date describes.
+For example, `anchor_checked` dates a check and `task_completed` dates work.
+Neither establishes a release date. A null date is unknown.
+`source` and `block` locate the evidence when available. Resolve an entity
+reference with `arch_entity`. Its `epic_state` describes the source document
+(`done`, `open`, `cancelled`, `unknown`, or null for code alone). Check for a
+successor in `replaced_by` or a checked snapshot in `root` and `commit` where
+applicable. A semantic match includes `similarity`.
+
+| Evidence | Values of `kind` |
+|---|---|
+| Later decision | `decision_mention`, `decision_similar` |
+| Model or anchor check | `entity_removed`, `entity_replaced`, `entity_changed`, `entity_built` |
+| Closed task or progress | `task_closed`, `progress_mention`, `task_similar`, `progress_similar` |
+
+By default the check selects up to eleven candidates from explicit mentions,
+entity changes and similar records. It reserves up to three similar decisions
+within 180 days and four later completed tasks or progress entries combined.
+Read the evidence behind each relevant reference for the exact claim.
+Removal may implement the decision. An open or cancelled epic shows intent.
+Even for a completed epic, verify implementation and release separately.
+
+- `message` says `Verify before citing` with candidates or `No evidence found`
+  without them. An incomplete check appends ` · Check incomplete` to the first
+  message or replaces the second with `Check incomplete`.
+- `unavailable` lists `decision_time` (unknown decision date), `budget` (time
+  ran out), `lookup` (a source failed) or `disabled` (checking is off, no
+  candidates). Any of these or a limit on the calculation (`truncated=true`
+  in the full check) makes the check incomplete.
+- `info` lists missing context only. The codes are `model_link` (entity link),
+  `embedding` (usable vector), `anchor_history` (comparable checks) and
+  `source_block` (original block). These alone leave the message unchanged.
+
+The brief `citation_check` keeps `message`, `unavailable` and `info`.
+`count` gives the number of selected candidates. `refs` lists at most the
+first three without reasons. Shortening this list sets `truncated=true` without
+changing the message. Open `get_decision` in the result's project for the
+reasons and remaining links. If evidence is missing or incomplete, search for
+the claim in later decisions, tasks and progress. Qualify or omit any claim
+you cannot verify.
 
 | Tool | Required params | Notes |
 |---|---|---|

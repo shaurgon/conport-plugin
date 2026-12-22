@@ -2,7 +2,7 @@
 name: conport-roadmap
 description: "Use when about to take a task into work, file an epic or a task, move a task between epics, call a task waiting, close an epic or a milestone, talk about a release, a version bump or a deploy, prepare or merge a branch for a milestone after a release point, restore milestone order after context loss, or before every report to the user with open tasks. Use the roadmap rules for the make-up of epics and for waiting on someone else's work. Requires the conport skill for base tool discipline. For task-N in a repository with .conport.json, open conport first, then conport-roadmap for task or release work."
 metadata:
-  version: 28.2.0
+  version: 28.3.1
 ---
 
 # ConPort Roadmap

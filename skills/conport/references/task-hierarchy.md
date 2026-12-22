@@ -82,13 +82,13 @@ A piece of work moves through three stages, and an epic exists only in the last 
    spec linked to it. There is no separate kind for an idea: brainstorming decides with the person whether
    it is a small edit, a piece of research or a design.
 2. **Spec.** The approved design is uploaded as a `spec` document with the tag
-   `awaiting-plan` (`npx -y conport@^0.21.0 documents upload <file> --doc-type spec --tags awaiting-plan`),
+   `awaiting-plan` (`npx -y conport@^0.22.0 documents upload <file> --doc-type spec --tags awaiting-plan`),
    linked to the idea with `link_items(source_type='doc', target_type='task', relationship='clarifies')`.
    Then close the idea task with a resolution naming the spec: the work of the design is done.
    A spec carries no milestone and has no epic yet; it waits with its tag for its plan.
 3. **Epic.** A plan is written only right before the work, because a plan that waits goes
    stale. Once the plan is approved, the import of the plan creates the epic:
-   `npx -y conport@^0.21.0 plan import <plan> --spec doc-N --milestone <id>` makes the epic in
+   `npx -y conport@^0.22.0 plan import <plan> --spec doc-N --milestone <id>` makes the epic in
    that milestone, links the spec and the plan to it with `clarifies`, files the plan's tasks
    as its children and takes the tag `awaiting-plan` off the spec. The epic's description is
    the description of the idea the spec clarifies.
@@ -104,7 +104,7 @@ or multiple specs before retrying. Refusal leaves the server and files unchanged
   If an interrupted import linked only the plan, pass `--epic <id> --spec doc-N`
   to finish that import.
 - **New epic.** On `spec_required`, run
-  `npx -y conport@^0.21.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>`.
+  `npx -y conport@^0.22.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>`.
   Keep the original project, team and any supplied milestone. Omit the
   brackets and any absent team option. The CLI prints its exact version
   in the retry. If both spec and milestone are missing, `spec_required`

@@ -94,6 +94,24 @@ pattern that is no longer linked to it — look the pattern up with `search`. If
 `current` decision is a prompt to verify it still holds, not proof that it's
 stale.
 
+Before citing a decision, read its currency and citation_check. Follow the
+links in each relevant candidate and read the evidence for the exact claim
+you intend to use. Distinguish a replacement from a dated observation in a
+still valid decision and from work that implements the decision or changes
+something else. Removing a component may carry out the decision. Treat an
+open or cancelled epic as evidence of intent. Verify implementation and
+release separately. A current decision can contain a historical observation.
+Cite that observation with its date. If the date is unknown, say so and
+verify the present state separately.
+
+When you see a short check, open get_decision for the reasons and remaining
+links. If evidence is missing or the check is incomplete, search for the
+specific claim in later decisions, tasks and progress. Check the source
+block, the task resolution and release evidence where relevant. An empty
+list does not establish that the claim still holds. If you cannot verify it,
+qualify it or leave it out. The fields of the check are described under
+[get_decision](./tools-session.md#get_decision).
+
 ---
 
 Before relying on a write, check the [returned fields](./verification.md).

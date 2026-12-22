@@ -49,7 +49,7 @@ test('overlay import only prints the command with the original project and team'
   assert.equal(command.length, 1)
   assert.equal(command[0].replace('-p <project>', "-p '" + project + "'")
     .replace('[--team-id <team>]', "--team-id '" + team + "'"),
-    "npx -y conport@^0.21.0 plan import <plan> --spec doc-N --milestone <id> -p 'team project' --team-id 'sample'")
+    "npx -y conport@^0.22.0 plan import <plan> --spec doc-N --milestone <id> -p 'team project' --team-id 'sample'")
 })
 
 test('file import verifies the pair before writing and keeps the plan in git', () => {

@@ -79,7 +79,7 @@ milestone. Do not infer a milestone or count growth locally. The same
 refusal can apply when re-parenting, converting a Bug to an ordinary task,
 or reopening a cancelled ordinary task through `update_task`.
 
-**Plan import.** Every run of `npx -y conport@^0.21.0 plan import <file>`,
+**Plan import.** Every run of `npx -y conport@^0.22.0 plan import <file>`,
 including edits after `plan pull`, checks the selected document in the same
 project before writing. Selection order is `--spec doc-N`, the single spec
 that clarifies the epic, then `spec_doc_id` in `<file>.conport.json`.
@@ -95,7 +95,7 @@ with just the plan linked, use `--epic <id> --spec doc-N` for the same epic.
 - `plan_missing_final_review`: a first import of a plan whose last section is not `Final review` — add a last section `### Task N: Final review` and import again.
 - `plan_section_needs_task`: a new section without a task marker in an epic whose plan has started — file the task with `add_task` first (the person approves it), then put its marker under the heading.
 - `spec_has_epic`: an import with `--spec` and no `--epic` of a spec that already clarifies an open epic — import again with the `--epic <id>` the refusal names.
-- `spec_required` — No spec was found for the plan. For an existing epic, link the spec to the epic with `clarifies` and retry. For a new epic, run `npx -y conport@^0.21.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>` with the original project and team.
+- `spec_required` — No spec was found for the plan. For an existing epic, link the spec to the epic with `clarifies` and retry. For a new epic, run `npx -y conport@^0.22.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>` with the original project and team.
 - `milestone_required`: an import that would create a new epic without `--milestone` — ask the person which milestone the epic goes to and import again with `--milestone <id>`.
 
 With both missing, `spec_required` comes first. The CLI's retry uses its exact
@@ -106,7 +106,7 @@ the team option when absent and the brackets in all cases.
 checking the report. An ordinary document upload can store a plan without
 starting an epic.
 
-- `npx -y conport@^0.21.0 superpowers migrate` moves anchored plans of closed
+- `npx -y conport@^0.22.0 superpowers migrate` moves anchored plans of closed
   epics and leaves open ones in place. Keep all existing outgoing
   `derived_from` links to verified specs. If none exist, check the design
   anchor at the `**Spec:**` or `**Спека:**` path and the plan's own
@@ -117,7 +117,7 @@ starting an epic.
   and reason when no spec link results. Reconcile old specs after plans,
   checking anchors and handling differences by amendment or manual review.
   A spec alone needs no plan.
-- `npx -y conport@^0.21.0 superpowers relink` converts `Plan: [[doc-M]]`
+- `npx -y conport@^0.22.0 superpowers relink` converts `Plan: [[doc-M]]`
   into a plan-to-task `clarifies` even without `Spec:`. Only `· Task K` adds
   `Task K` to a new link. Preserve an existing description. A consistent
   pair adds `plan -derived_from-> spec`. Remove converted lines on apply,
@@ -131,7 +131,7 @@ starting an epic.
 
 1. Fold additions into the first file if present. If it already moved to
    `doc-M`, combine its stored body with the additions in the remaining
-   file. For one epic without specs, run `npx -y conport@^0.21.0 plan pull doc-M`
+   file. For one epic without specs, run `npx -y conport@^0.22.0 plan pull doc-M`
    and use only the body above `<!-- conport-pull-tail -->`. With multiple specs go straight
    to `get_document(project=<project>, document_id=M, raw=true)`. Preserve
    every spec link to the epic.
@@ -143,7 +143,7 @@ starting an epic.
 3. Check every previous task link against the merged markers. Require each
    marker and section number exactly once. Leave just one merged input and
    check the preview for that epic and `updated` on the same document if
-   already moved. Only then run `npx -y conport@^0.21.0 superpowers migrate --apply`.
+   already moved. Only then run `npx -y conport@^0.22.0 superpowers migrate --apply`.
    Successful migration removes the migrated file.
 
 **Refusals:** the hierarchy invariants come back as structured errors:

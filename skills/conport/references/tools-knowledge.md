@@ -400,8 +400,10 @@ Each hit carries:
   `via_arch_entity` (`id`, `name`, `stage`) or `via_arch_scenario` (`id`,
   `name`, `kind`) — the entity or the scenario it came through; decision
   hits are annotated with `currency` (current \| superseded \| deprecated),
-  `superseded_by`, `superseded_by_patterns` and `age_days`, by the rule of
-  `get_decision`
+  `superseded_by`, `superseded_by_patterns`, `age_days`, `deprecation_reason`
+  (null if absent) and the brief `citation_check` in `results[].content`.
+  Open `get_decision` with the hit's `project` and `item_id`. The same number
+  in another project names a different decision
 - `score` — RRF score, `created_at`
 - `_source` — only on pattern/decision hits related through a `derived_from`
   edge: `aggregated_pattern` (with `_aggregated_from`) or
@@ -562,6 +564,19 @@ mcp__conport__assemble_context({
 rendered markdown, or the structured payload with `format: "json"`) and
 `generated_at`.
 
+In JSON, `task_briefing` adds `citation_check` to `content.decisions[]` and
+`spec_implementation_status` to `content.decisions_since_spec[]`. Both keep
+the selected decisions, `currency`, `age_days`, retirement reason and
+successors. The check carries `message`, `count`, `truncated`, `unavailable`
+and `info` as under `get_decision`. Here `refs` includes every selected address.
+Only the first three get `highlights` with `ref`, `at`, `date_basis`, `reason`,
+`epic_state`, `source` and `block`.
+
+Markdown gives one line per decision with the same status, age, retirement
+reason or successors, message, all references and the first three highlights.
+`List limited` signals truncation. Truncation or references without highlights
+add `Open get_decision for details`. Read the evidence before citing.
+
 `task_briefing` also gives the project model of the epic: when the top of the
 task's parent chain is an epic (an epic is the top of its own chain, so the
 briefing of an epic reads its own documents) and documents linked to the epic
@@ -692,6 +707,24 @@ what the option says; `dismissed` — left as it is; `deferred` — asked again
 later; `cleared` — what the question was about is gone, nothing was done),
 `instruction` (one line to carry out now, for an option you perform yourself)
 and `action` (what was recorded).
+
+For `cancelled_epic_portion`, explain scenario loss before asking and pass the
+person's choice with the question's `id` as `question_id`. All choices keep
+the spec and its epic links.
+
+- `withdraw` sets `model_role` to `none`, removing the portion and its scenarios.
+  Entities without other sources may disappear with their links.
+- `history` keeps the claims as history and removes this portion's scenarios.
+- `keep` dismisses this question without changing the model. This is the
+  default, including after 30 days even if nobody saw the question. Only an
+  explicit choice can change the model.
+
+The server checks again before acting. A new submission, a reopened epic or
+a new protecting link can make the answer stale (`cleared`, no action).
+An already closed question returns `question_closed`. When reusing a spec
+with role `none` or `history`, restore `structure` with a metadata-only
+`update_document` and verify the role. Rebuild, review and submit the
+portion with its scenarios before starting work.
 
 **Refusals:** `question_closed` — the question is already answered or closed,
 go on; `question_not_found`; `unknown_option` — `context.options` lists the

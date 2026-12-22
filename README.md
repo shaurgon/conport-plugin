@@ -100,7 +100,7 @@ to the project's instructions (`CLAUDE.md` or `AGENTS.md`):
 `Specs and plans of this project live in ConPort — follow the ConPort Superpowers overlay`.
 The rules are [skills/conport/references/superpowers-overlay.md](./skills/conport/references/superpowers-overlay.md);
 they call the `conport` CLI, which takes the project from `.conport.json` from
-0.11 on: `npx -y conport@^0.21.0`. The CLI does not see the plugin's `api_key`:
+0.11 on: `npx -y conport@^0.22.0`. The CLI does not see the plugin's `api_key`:
 it needs `CONPORT_API_KEY` in the environment or the key alone in
 `~/.config/conport/conport.key`.
 
@@ -129,7 +129,7 @@ cannot confirm a spec. Refusal leaves the server and files unchanged.
   `clarifies` and retry. After an interrupted import with only the plan
   linked, retry with `--epic <id> --spec doc-N` to finish the same import.
 - On `spec_required` for a new epic, run
-  `npx -y conport@^0.21.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>`.
+  `npx -y conport@^0.22.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>`.
   Keep the original project, team and any chosen milestone. Omit the
   brackets and, if no team was specified, the team option. The CLI prints
   its own exact version in the retry. This check comes before `milestone_required`,

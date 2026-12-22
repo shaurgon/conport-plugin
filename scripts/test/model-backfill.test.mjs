@@ -453,7 +453,7 @@ test('the overlay resubmits the skeleton only in a project whose model has code 
   const flow = read('references/superpowers-overlay.md').split('\n## The flow\n')[1].split('\n## ')[0]
   const finish = oneLine(flow.slice(flow.search(/^\d+\. \*\*Finish\.\*\*/m)))
   const condition = finish.indexOf('In a project whose model has `code` sources')
-  const check = finish.indexOf('npx -y conport@^0.21.0 arch check')
+  const check = finish.indexOf('npx -y conport@^0.22.0 arch check')
   const debt = finish.indexOf('`code_portion_stale`')
   assert.ok(condition >= 0, 'the finish step has no condition on code sources')
   assert.ok(check > condition, 'the anchor check runs without the condition')

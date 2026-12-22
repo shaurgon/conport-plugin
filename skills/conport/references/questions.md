@@ -28,6 +28,10 @@ returns up to three in `questions`, each with `id`, `gap_type`, `text`,
    `instruction` in the answer is one step for you — carry it out as part of
    this session.
 
+For a cancelled epic, ask the question returned by init and pass the
+person's choice to answer_question. Explain any loss of scenarios before the
+choice, as described under [answer_question](./tools-knowledge.md#answer_question).
+
 | Refusal | Do exactly this |
 |---|---|
 | `question_closed` | The question was already answered or closed: do nothing, go on |

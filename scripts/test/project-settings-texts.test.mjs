@@ -212,7 +212,7 @@ test('every npx conport recipe names the CLI range required by its guide', () =>
   const wrong = []
   let seen = 0
   for (const name of REWRITTEN) {
-    const expected = CLI_021.has(name) ? 'npx -y conport@^0.21.0' : 'npx -y conport@^0.17.0'
+    const expected = CLI_021.has(name) ? 'npx -y conport@^0.22.0' : 'npx -y conport@^0.17.0'
     for (const found of text(name).matchAll(/npx(?: -y)? conport(?![\w-])(?:@[^\s`'"]+)?/g)) {
       seen += 1
       if (found[0] !== expected) wrong.push(`${name}: ${found[0]}`)

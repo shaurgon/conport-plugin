@@ -2,7 +2,7 @@
 name: conport
 description: "Use when a repository has .conport.json, a request mentions task-N or asks about a project, you plan tasks, record progress, manage documents or search project information, or project context was compacted, cleared or lost. With MCP, call ConPort init at session start and after context loss. With the CLI alone, read project onboarding first."
 metadata:
-  version: 28.2.0
+  version: 28.3.1
 ---
 
 # ConPort — Start work on a project
@@ -320,7 +320,7 @@ with its resolution now.
 
 Read the first two paragraphs of `references/epic.md` before starting or
 resuming an epic, and its **Release** item before handoff or merge.
-On resume use `npx -y conport@^0.21.0 epic show N -p P` and check unfinished
+On resume use `npx -y conport@^0.22.0 epic show N -p P` and check unfinished
 dispatches before reissuing work. Read `references/dispatch.md` before a
 dispatch, review or recovery. For Superpowers use the overlay switch of Step 1.
 
@@ -462,7 +462,7 @@ append the last column to **https://conport.app/docs/projects/skills/conport/**.
 | start_id, gap_list, recipe, gaps | Read Choosing a recipe or inspecting gaps | `references/context-recipes.md` | `references/context-recipes.md` |
 | dispatch, Orca, handoff | Read Dispatch from the journal | `references/dispatch.md` | `references/dispatch.md` |
 | callout | Read Documentation Graph — agent reference | `references/documentation_graph.md` | `references/documentation_graph.md` |
-| update_block, block_joins_list, block_edit_changes_blocks, change_kind, narrow edit, spec amendment | Read Documentation | `references/documents.md` | `references/documents.md` |
+| update_block, block_joins_list, block_edit_changes_blocks, change_kind, narrow edit, spec amendment, similar_documents | Read Documentation | `references/documents.md` | `references/documents.md` |
 | Epic in its own branch, Release, epic show | Read Epic in its own branch | `references/epic.md` | `references/epic.md` |
 | include_removed, sync_decision, log_progress, Save-first, patterns | Read Project knowledge | `references/knowledge.md` | `references/knowledge.md` |
 | arch.backfill.required, projects_without_model, arch.backfill.state, backfill_not_started, backfill_not_ready, backfill_required | Read Filling the model of an existing project | `references/model-backfill.md` | `references/model-backfill.md` |
@@ -471,12 +471,12 @@ append the last column to **https://conport.app/docs/projects/skills/conport/**.
 | portion_rejected, portion_invalid | Read When a portion is refused | `references/model-refusals.md` | `references/model-refusals.md` |
 | arch review-input | Read Reviewing a document portion | `references/model-review.md` | `references/model-review.md` |
 | via_arch_entity, unknown_entities, via_arch_scenario, entities_error, too_many_entities | Read Decisions and model search | `references/model-search.md` | `references/model-search.md` |
-| [EPIC], skill_update_available, backlog.top, backlog.mine, in_progress_by_others, roadmap, epic_tails, epic_progress, OUTPUT FORMAT | Read Reporting results | `references/output.md` | `references/output.md` |
+| [EPIC], skill_update_available, backlog.top, backlog.mine, in_progress_by_others, roadmap, epic_tails, epic_progress, OUTPUT FORMAT, citation_check | Read Reporting results | `references/output.md` | `references/output.md` |
 | Superpowers overlay | Read Superpowers overlay | `references/overlay-settings.md` | `references/overlay-settings.md` |
 | Planning, plan import | Read Planning tasks and milestones | `references/planning.md` | `references/planning.md` |
 | PROJECT MODEL, import spec, change document, model_portion | Read PROJECT MODEL | `references/project-model.md` | `references/project-model.md` |
 | onboarding.offer, onboarding in_progress, lead_is_caller, onboarding_in_progress_elsewhere, backfill_not_completed, onboarding_not_ready, onboarding_transition_refused, product_context_empty, offer, CLI onboarding, Step 0, onboarding history, onboarding REST, Several repositories | Read Onboarding an existing project | `references/project-onboarding.md` | `references/project-onboarding.md` |
-| questions, question_closed, unknown_option, question_not_found, Questions in init, answer_question refusal | Read Questions for the user | `references/questions.md` | `references/questions.md` |
+| questions, question_closed, unknown_option, question_not_found, Questions in init, answer_question refusal, cancelled_epic_portion | Read Questions for the user | `references/questions.md` | `references/questions.md` |
 | Roadmap discipline, milestone, milestone_not_ready | Read Roadmap discipline | `references/roadmap.md` | `references/roadmap.md` |
 | root, root_not_found, root_required, code_address_needs_root, anchor_root_missing, anchor_root_foreign, root_in_use, root_exists, invalid_root_name, root_on_epic, root_repo_mismatch, root_adopt_required, invalid_fingerprint | Read Choosing the repository | `references/roots.md` | `references/roots.md` |
 | get_agenda, routine_suggestion, routine | Read Periodic backlog cycles | `references/routines.md` | `references/routines.md` |
