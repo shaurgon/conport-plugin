@@ -7,6 +7,10 @@
 // connects it, tell the agent the Superpowers overlay is on and which file
 // holds its rules when it is, then fetch the deny-list from ConPort. Graceful
 // degradation on failure.
+//
+// `--client codex` (.codex-plugin/hooks.json) runs it for Codex, where it is
+// the only hook: it says the same but for the Superpowers plugin, keeps
+// nothing on disk and fetches no deny-list. No flag is Claude Code.
 'use strict';
 
 const fs = require('fs');
@@ -21,6 +25,9 @@ const { projectLine, rootLine } = require('./project-config.js');
 const { findOldPlaces, oldSettingsLine } = require('./old-settings.js');
 const { budgetMs } = require('./hook-time.js');
 const { toolFacts, toolLines } = require('./tool-setup.js');
+
+const args = process.argv.slice(2);
+const IN_CODEX = args[0] === '--client' && args[1] === 'codex';
 
 const OVERLAY_RULES = path.join(
   __dirname, '..', 'skills', 'conport', 'references', 'superpowers-overlay.md');
@@ -64,11 +71,16 @@ function oldPlacesLine(settings) {
 // connect them to. (When git does not answer, no file is read and no project
 // is named, so there is always a root here.) `plugins.superpowers` is the
 // Superpowers key; the old flag in `.superpowers/config.json` is not read.
+// Whether Superpowers is installed is read from the registry of Claude Code,
+// which says nothing about Codex: there the line is left out, as for a
+// declined tool, and the skill has the agent look at its own skills instead.
 function toolSetupLines(settings) {
   if (!settings.project) return [];
   const plugins = (settings.settings && settings.settings.plugins) || {};
   const facts = toolFacts({ root: settings.root, mainRoot: settings.mainRoot, env: process.env, home: os.homedir() });
-  return toolLines({ superpowers: plugins.superpowers, codegraph: plugins.codegraph, facts });
+  return toolLines({
+    superpowers: IN_CODEX ? false : plugins.superpowers, codegraph: plugins.codegraph, facts,
+  });
 }
 
 // What the session start says about its settings: the project and its
@@ -83,7 +95,10 @@ function settingsLines(settings) {
 }
 
 // The sources on which the hook runs again inside a session already told.
-const REENTRY_SOURCES = new Set(['resume', 'clear', 'compact']);
+// Codex also names a fork: it opens with the conversation of its parent, the
+// lines shown there included. The context is whole, so a fork, like a resume,
+// restores nothing.
+const REENTRY_SOURCES = new Set(['resume', 'clear', 'compact', ...(IN_CODEX ? ['fork'] : [])]);
 // Resume keeps the prompt's usual one-hour check. Context loss always restores.
 const RESTORE_SOURCES = new Set(['clear', 'compact']);
 
@@ -112,10 +127,14 @@ async function tellSession(input, settings, hasProject) {
 
 async function main() {
   const input = hookInput(await readStdin());
+  // The settings record and the restoration flag are kept by session id for the
+  // other hooks. Codex runs none: without the id nothing is written.
+  if (IN_CODEX) delete input.session_id;
   const settings = sessionSettings(input, { fresh: true });
   const project = parseProject(settings.project);
   await tellSession(input, settings, Boolean(project));
-  if (!project) process.exit(0);
+  // The deny-list is for the command check, which Codex does not run.
+  if (!project || IN_CODEX) process.exit(0);
 
   const target = denyListPath(project);
   const url = `${CONPORT_URL}/api/v1/hooks/conventions?project=${encodeURIComponent(project.raw)}`;

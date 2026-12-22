@@ -43,6 +43,7 @@ const INSTALL_PAGES = [
   'INSTALL.md',
   'README.md',
   'docs/install/claude-code.md',
+  'docs/install/codex.md',
   'docs/install/cursor.md',
   'docs/install/other-agents.md',
   'docs/install/claude-ai.md',
@@ -71,7 +72,7 @@ test('the install pages name .conport.json', () => {
   for (const name of INSTALL_PAGES) {
     assert.ok(text(name).includes('`.conport.json`'), `${name} does not name .conport.json`)
   }
-  for (const name of ['INSTALL.md', 'docs/install/claude-code.md', 'docs/install/cursor.md', 'docs/install/other-agents.md']) {
+  for (const name of ['INSTALL.md', 'docs/install/claude-code.md', 'docs/install/codex.md', 'docs/install/cursor.md', 'docs/install/other-agents.md']) {
     const body = text(name)
     assert.ok(body.includes('"project_name": "<project>"'), `${name} shows no .conport.json with project_name`)
     assert.ok(body.includes('"$schema": "https://conport.app/schema/conport.json"'), `${name} shows no $schema`)
@@ -87,6 +88,8 @@ test('the install pages name .conport.json', () => {
 // says it is read again.
 function readsOldSwitch(paragraph) {
   const flat = paragraph.replace(/\s+/g, ' ')
+  // A later step can refer to the old switch without repeating the file name.
+  if (/\bcounts as `?plugins\.superpowers\b/i.test(flat)) return true
   return flat.includes('.superpowers/config.json') &&
     (!/no longer read/.test(flat) || /still read|read only while|is read again|falls back/.test(flat))
 }
@@ -94,8 +97,10 @@ function readsOldSwitch(paragraph) {
 test('no shipped text reads the overlay switch from .superpowers/config.json', () => {
   // The rule itself: an old place that is said to be read is caught, however it is called.
   assert.ok(readsOldSwitch('The old place `.superpowers/config.json` is still read.'))
+  assert.ok(readsOldSwitch('The old switch of step 6 counts as\n   `plugins.superpowers`.'))
   assert.ok(readsOldSwitch('`.superpowers/config.json` is no longer read; the old place is still read\nwhile no key is set.'))
   assert.ok(!readsOldSwitch('The old switch `.superpowers/config.json` is no longer read.'))
+  assert.ok(SHIPPED.includes('skills/conport/references/settings.md'))
   const hits = []
   for (const name of SHIPPED) {
     for (const paragraph of text(name).split(/\n\s*\n/)) {

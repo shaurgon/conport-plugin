@@ -1,5 +1,26 @@
 # conport changelog
 
+## 28.5.0
+
+- Cursor and Codex now use only `plugins.superpowers` for overlay setup.
+  The old `conport.superpowers` switch in `.superpowers/config.json` only prompts migration.
+- Codex installs ConPort as a plugin: `codex plugin marketplace add shaurgon/conport-plugin`,
+  `codex plugin add conport@conport-plugin`, then `codex mcp login conport`. It brings
+  the skills, the MCP server and one session-start hook that names the project.
+  Codex runs the hook after you review it in `/hooks`; without it the skill reads
+  `.conport.json` itself. Remove skill copies you installed by hand.
+- Step 1 of the skill goes by the `ConPort project:` line, not by the name of the
+  client. Without the line only Claude Code with the plugin stops; any other
+  client applies the file rule.
+- The Cursor manifest sets empty hooks, so Cursor no longer picks up the hooks of
+  Claude Code. The install guide names the client's new name, Grok Build.
+- A project transfer refused with `project_busy` says what to do: wait 5 seconds
+  and repeat the same request with the same `Idempotency-Key`. The interval is in
+  `context.retry_after_seconds` and the `Retry-After` header.
+- The skill names `conport orca`: from a terminal of Orca it starts an agent on an
+  idea, a proposal, a spec, an epic or a task, and `orca taken` shows what is
+  taken. The ConPort SDD panel starts its agents with the same commands.
+
 ## 28.4.0
 
 - Agents distinguish personal task focus from the project's manual focus,

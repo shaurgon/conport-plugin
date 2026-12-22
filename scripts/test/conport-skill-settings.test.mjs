@@ -1,7 +1,7 @@
-// The conport skill teaches where the project and the settings come from: an
-// agent with hooks takes the project from the `ConPort project:` line of the
-// session start, an agent without hooks reads `.conport.json` and
-// `.conport.local.json` by the whole rule, old places of the settings send the
+// The conport skill teaches where the project and the settings come from: any
+// agent takes the project from the `ConPort project:` line of the session start
+// when it is there; without it Claude Code with the plugin stops and any other
+// client reads `.conport.json` and `.conport.local.json` by the whole rule, old places of the settings send the
 // agent to the move document, and the overlay switch is `plugins.superpowers`.
 // These tests read the skill, its references and its changelog as they ship.
 import { test } from 'node:test'
@@ -38,10 +38,10 @@ const topic = signal => read(resolveTopic(SKILL, signal).path)
 const settingsStep = readSection(topic('settings'), 'Step 1: Determine the project name')
 const teamsPage = topic('TEAMS')
 const STEP_1 = between(SKILL, '### Step 1: Determine the project name', '### Step 2')
-const WITH_HOOKS = /\*\*Claude Code CLI\*\*[\s\S]*?(?=\n\*\*Cursor, Codex)/.exec(STEP_1)?.[0] ?? ''
-const WITHOUT_HOOKS = /\n\*\*Cursor, Codex[\s\S]*?(?=\n\*\*Claude\.ai Chat\*\*)/.exec(STEP_1)?.[0] ?? ''
-const settingsHooks = settingsStep.slice(settingsStep.indexOf('**Claude Code CLI**'), settingsStep.indexOf('**Cursor, Codex'))
-const settingsOwn = settingsStep.slice(settingsStep.indexOf('**Cursor, Codex'))
+const WITH_HOOKS = /\*\*The hook's line[\s\S]*?(?=\n\*\*Without the hook's line\*\*)/.exec(STEP_1)?.[0] ?? ''
+const WITHOUT_HOOKS = /\n\*\*Without the hook's line\*\*[\s\S]*?(?=\n\*\*Claude\.ai Chat\*\*)/.exec(STEP_1)?.[0] ?? ''
+const settingsHooks = settingsStep.slice(settingsStep.indexOf("**The hook's line"), settingsStep.indexOf("**Without the hook's line**"))
+const settingsOwn = settingsStep.slice(settingsStep.indexOf("**Without the hook's line**"))
 const STEP_2 = between(SKILL, '### Step 2: Call init', '### After init')
 
 test('session_carriers', () => {
@@ -56,11 +56,14 @@ test('session_carriers', () => {
   assert.ok(settings.includes('[TEAMS](./teams.md#teams--one-key-every-team)'))
   assert.match(flat(settings), /--scope project` changes the shared .*?offer `--scope local`/)
   assert.match(flat(settings), /with their consent.*When the user declines, set the key to `false`/)
-  assert.ok(settings.includes([
+  const tools = settingsOwn.slice(settingsOwn.indexOf('8. **The tools.**'), settingsOwn.indexOf('\n   A key set to'))
+  assert.equal(tools, [
     '8. **The tools.** With a name, read `plugins.superpowers` and',
-    '   `plugins.codegraph` of the files (the old switch of step 6 counts as',
-    '   `plugins.superpowers` when its `conport.superpowers` is `true` or `false`).',
-  ].join('\n')))
+    '   `plugins.codegraph` only from `.conport.json` and `.conport.local.json`.',
+    '   The old switch only triggers the migration in step 6. If neither file',
+    '   sets `plugins.superpowers`, the overlay stays off. Follow the rule below',
+    '   for tools that are not connected.',
+  ].join('\n'))
   assert.ok(settings.includes('[Roots under PROJECT MODEL](./roots.md#roots)'))
   assert.match(teams, /Project names are unique within a team/)
   assert.match(flat(teams), /Without `team`, `search` covers the `Private Team` only/)
@@ -145,7 +148,7 @@ test('onboarding reference sections and commands', () => {
 })
 
 test('step 1 takes the project from the ConPort project line', () => {
-  assert.ok(WITH_HOOKS, 'step 1 has no part for Claude Code')
+  assert.ok(WITH_HOOKS, 'step 1 has no part for the line of the hook')
   const text = flat(WITH_HOOKS)
   assert.match(text, /`ConPort project: <X> \(from <\.conport\.json \| \.conport\.local\.json \| CONPORT_PROJECT_NAME>\)`/)
   assert.match(text, /name and its source/i)
@@ -153,6 +156,23 @@ test('step 1 takes the project from the ConPort project line', () => {
   assert.match(text, /Do not call `init`/)
   // A missing project is answered with the shared file to write, not with a variable.
   assert.match(STEP_1, /"\$schema": "https:\/\/conport\.app\/schema\/conport\.json",\s*\n\s*"project_name": "<project>"/)
+})
+
+// The start is told by the line, not by the name of the client: a Codex whose
+// hook is not trusted yet prints none and still reaches the project.
+test('step 1 goes by the line of the hook and only Claude Code with the plugin stops without it', () => {
+  for (const part of [WITH_HOOKS, settingsHooks]) {
+    const text = flat(part)
+    assert.match(text, /look for it first, in any client/)
+    assert.match(text, /[Dd]o not read the files again/)
+    assert.match(text, /In Codex the hook says nothing of Superpowers: make that check of step 8 below yourself/)
+    const bullets = [...text.matchAll(/- \*\*([^*]+)\*\* — (.*?)(?= - \*\*|$)/g)].map((m) => [m[1], m[2]])
+    const stop = bullets.find(([client]) => client === 'Claude Code with the plugin')
+    const goOn = bullets.find(([client]) => client === 'Any other client')
+    assert.match(stop[1], /stop\.\*\* Do not call `init`/)
+    assert.match(goOn[1], /Codex whose hook is not trusted yet.*Claude Code without the plugin.*Without the hook's line.*in full and go on/)
+    assert.doesNotMatch(goOn[1].split(' Every line the hook prints')[0], /stop/)
+  }
 })
 
 // A project of several repositories names the repository of the session: the
@@ -295,7 +315,7 @@ test('step 1 presses for Superpowers and codegraph, with hooks and without', () 
   assert.match(hooks, /the line is not said again/)
 
   const own = flat(settingsOwn)
-  const tools = own.slice(own.indexOf('**The tools.**'))
+  const tools = own.slice(own.indexOf('8. **The tools.**'), own.indexOf('9. **The root of the session.**'))
   assert.ok(own.includes('**The tools.**'), 'the rule for agents without hooks has no step for the tools')
   for (const needle of [
     '`plugins.superpowers`',
@@ -309,6 +329,7 @@ test('step 1 presses for Superpowers and codegraph, with hooks and without', () 
     assert.ok(tools.includes(needle), `the step for the tools does not name ${needle}`)
   }
   assert.match(tools, /A key set to `false` is the user's refusal: say nothing/)
+  assert.match(tools, /a tool is connected when its key is `true` and the tool is there — Superpowers when its skills/)
   assert.match(tools, /When the user declines, set the key to `false` in `\.conport\.json` .*? and do not ask again\./)
 
   // The overlay no longer keeps silent about a missing switch.
@@ -370,7 +391,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   // No CLI before 0.11.0 reads `.conport.json`: a range below it runs on the
   // variable alone, so after the move a recipe loses its project or writes into
   // the project a stale variable names. The onboarding procedure runs `history`,
-  // which comes with 0.15.0. Project roots need 0.17.0, epic show needs 0.21.0 and the similar-document advice of plan import needs 0.22.0.
+  // which comes with 0.15.0. Project roots need 0.17.0, epic show needs 0.21.0, the similar-document advice of plan import needs 0.22.0 and the starts in Orca need 0.24.0.
   const files = {
     'SKILL.md': '^0.23.0',
     'references/superpowers-overlay.md': '^0.23.0',
@@ -408,6 +429,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
         if (command === 'root rebind') expected = '^0.18.0'
         if ((name === 'SKILL.md' || name === 'references/epic.md') && command !== 'epic show') expected = '^0.17.0'
       }
+      if (/^orca\b/.test(command)) expected = '^0.24.0'
       // Document and plan commands send the source hash, and item-history reads
       // knowledge history: both come with 0.23.0.
       const line = body.slice(match.index, body.indexOf('\n', match.index))

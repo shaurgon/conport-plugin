@@ -106,7 +106,8 @@ membership in the target. The answer names the project by its handle
 (`project`). Repeating the request with the same `Idempotency-Key` returns
 the first receipt instead of a second move. Refusals move nothing:
 `project_name_taken` (409, send a `name`), `project_limit_reached` (402, the
-target's plan is full), `project_busy` (409, retry later),
+target's plan is full), `project_busy` (409, wait 5 seconds and repeat the
+same request with the same `Idempotency-Key`),
 `transfer_source_admin_required` (403). The project keeps its id, items,
 documents and history; links to projects that stay behind in the source team
 are removed; subscription and past usage stay with the source team.

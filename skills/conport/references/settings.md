@@ -3,8 +3,8 @@
 The ConPort settings of a project live in one file, `.conport.json`, in the
 root of the repository. It is committed and shared by the team: the hooks and
 skills of the conport plugin, the `conport` CLI, the Orca plugin and the Herdr
-mod read it, and an agent without hooks (Codex, Cursor) reads it by the text
-of the skill.
+mod read it, and an agent without the plugin's session-start hook (Cursor, or
+Codex until the user trusts the hook) reads it by the text of the skill.
 A new member clones the repository, and every agent works with the right
 ConPort project without setting anything up.
 
@@ -60,15 +60,27 @@ and without hooks. For a move, read [Steps](#steps) here before editing.
 When a diagnostic names https://conport.app/docs/projects/project-settings.md
 use [When to move](#when-to-move) in this file first.
 
-**Claude Code CLI** — the session-start hook reads the files and prints the
+**The hook's line — look for it first, in any client.** The plugin's
+session-start hook runs in Claude Code and, once the user has trusted it in
+`/hooks`, in Codex. It reads the files and prints the
 line `ConPort project: <X> (from <.conport.json | .conport.local.json | CONPORT_PROJECT_NAME>)`.
 Take the name and its source from that line; pass the name to `init` exactly
-as printed. **No such line — stop.** Do not call `init`. If the hook printed a
-line about the settings (`… — fix it`, `git failed (…)`), show it to the user;
-otherwise ask the user to write `project_name` into `.conport.json` at the root
-of the project (the block above) and to restart the session. Every line the
-hook prints about the settings names one action; tell the user the line and do
-the action only with their consent:
+as printed and do not read the files again. In Codex the hook says nothing of
+Superpowers: make that check of step 8 below yourself.
+
+Without the line the client decides:
+
+- **Claude Code with the plugin** —
+  **No such line — stop.** Do not call `init`. If the hook printed a
+  line about the settings (`… — fix it`, `git failed (…)`), show it to the user;
+  otherwise ask the user to write `project_name` into `.conport.json` at the root
+  of the project (the block above) and to restart the session.
+- **Any other client** — Codex whose hook is not trusted yet, Cursor, another
+  agent, Claude Code without the plugin. Apply *Without the hook's line* below
+  in full and go on. Never wait for the hook to be trusted.
+
+Every line the hook prints about the settings names one action; tell the user
+the line and do the action only with their consent:
 
 - `project_name from .conport.local.json (<Y>) overrides .conport.json (<X>)` —
   the personal file wins; nothing to do unless the user did not mean it.
@@ -113,8 +125,8 @@ itself; do not repeat it. If the user asks, the fix is: the project's handle
 goes into `project_name` of `.conport.json` and `CONPORT_PROJECT_ID` is
 removed.
 
-**Cursor, Codex and other agents without hooks** — apply the whole rule
-yourself before `init`:
+**Without the hook's line** (not in Claude Code with the plugin) — apply the
+whole rule yourself before `init`:
 
 1. **The root.** Ask git in English, with `LC_ALL=C` before every git command
    of this rule, so its answers read the same under any locale. Run
@@ -153,8 +165,10 @@ yourself before `init`:
 7. **No name** — stop, do not call `init`, and ask the user to write
    `project_name` into `.conport.json` (the block above) and restart the agent.
 8. **The tools.** With a name, read `plugins.superpowers` and
-   `plugins.codegraph` of the files (the old switch of step 6 counts as
-   `plugins.superpowers` when its `conport.superpowers` is `true` or `false`).
+   `plugins.codegraph` only from `.conport.json` and `.conport.local.json`.
+   The old switch only triggers the migration in step 6. If neither file
+   sets `plugins.superpowers`, the overlay stays off. Follow the rule below
+   for tools that are not connected.
    A key set to `false` is the user's refusal: say nothing of that tool.
    Otherwise a tool is connected when its key is `true` and the tool is there —
    Superpowers when its skills (brainstorming, writing-plans) are available in
@@ -427,7 +441,8 @@ At the start of a session the plugin's hook looks at the root:
 `.conport/units.json` is no old place: no line names it, and no ConPort component
 reads it.
 
-An agent without hooks (Codex, Cursor) checks the same places itself. On
+An agent without the hook's lines (Cursor, or Codex until its hook is trusted)
+checks the same places itself. On
 either line, follow this page before the user's task.
 
 Choose [Steps](#steps) for the first line or

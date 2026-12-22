@@ -81,7 +81,7 @@ for (const [where, read] of Object.entries(SEARCH_TEXTS)) {
 }
 
 test('no manifest carries the graphrag keyword', () => {
-  for (const path of ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', '.cursor-plugin/plugin.json']) {
+  for (const path of ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', '.cursor-plugin/plugin.json', '.codex-plugin/plugin.json']) {
     assert.doesNotMatch(plugin(path).toLowerCase(), /graphrag/, path)
   }
 })

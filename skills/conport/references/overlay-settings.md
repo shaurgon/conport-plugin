@@ -34,10 +34,11 @@ project turns it on.
   the team, in `.conport.local.json` for one user; the `plan` documents stay in
   ConPort.
 - **The rules** are `references/superpowers-overlay.md` of this skill — the
-  only text of them. Claude Code's session-start hook says the overlay is on,
+  only text of them. The plugin's session-start hook (in Claude Code, and in
+  Codex once it is trusted) says the overlay is on,
   names the switch it found and gives the full path of that file; it does not
   carry the rules (Claude Code shows the agent only the first 2 KB of a hook's
-  context). Read the file before any spec or plan work. An agent without hooks
+  context). Read the file before any spec or plan work. An agent without that hook
   checks the switch at the start of the session and, when it is on, reads that
   file before any spec or plan work.
 - **SDD's subagents** in ordinary Claude Code dispatch are

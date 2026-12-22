@@ -17,7 +17,7 @@ const onboarding = 'api arch onboarding --project <project>'
 const localCLI = 'Without a global install, run `npx -y conport@^0.17.0 ' + onboarding + '`.'
 
 test('install_reference_directories', () => {
-  for (const client of ['claude-code', 'claude-ai', 'cursor', 'other-agents']) {
+  for (const client of ['claude-code', 'claude-ai', 'codex', 'cursor', 'other-agents']) {
     const page = read('docs/install/' + client + '.md')
     assert.ok(page.includes('references/'), client)
   }
@@ -39,6 +39,7 @@ test('install_client_prefixes', () => {
   for (const [client, example] of Object.entries({
     'claude-code': 'mcp__plugin_conport_conport__init',
     'claude-ai': 'mcp__claude_ai_conport__init',
+    codex: 'mcp__conport__init',
     cursor: 'mcp__conport__init',
     'other-agents': 'mcp__conport__init',
   })) {
@@ -54,7 +55,7 @@ test('install_client_prefixes', () => {
 
 test('install_cli_first_read', () => {
   const page = read('docs/install/other-agents.md')
-  assert.ok(page.includes('npx skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap -a codex'))
+  assert.ok(page.includes('npx skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap -a github-copilot'))
   const cli = readSection(page, '3. Use the CLI')
   assert.match(flat(cli), /at session start and after context loss/i)
   assert.ok(flat(cli).includes("If `offer` is true and a person is present, follow the skill's onboarding instructions"))
@@ -97,6 +98,7 @@ test('prefix_by_name', () => {
     assert.deepEqual(section.split('\n').filter(line => line.startsWith('| **')), [
       '| **Claude Code plugin** | `mcp__plugin_conport_conport__` |',
       '| **Claude Code CLI** | `mcp__conport__` |',
+      '| **Codex** | `mcp__conport__` |',
       '| **Cursor** | `mcp__conport__` |',
       '| **Claude.ai Chat** | `mcp__claude_ai_conport__` |',
       '| **CLI without MCP** | No prefix or `init`. Read `conport ' + onboarding + '` first. ' + localCLI + ' |',
@@ -162,6 +164,37 @@ test('the Cursor page finds the server under Customize, not a Settings → MCP p
   const page = flat(read('docs/install/cursor.md'))
   assert.doesNotMatch(page, /Settings → MCP|MCP panel/)
   assert.match(page, /Under \*\*Customize\*\* in the sidebar the `conport` server/)
+})
+
+test('the Codex page installs the plugin, signs in and does not depend on the hook', () => {
+  const page = read('docs/install/codex.md')
+  const commands = [...page.matchAll(/^(?:codex|npx) .*$/gm)].map((m) => m[0])
+  assert.deepEqual(commands, [
+    'codex plugin marketplace add shaurgon/conport-plugin',
+    'codex plugin add conport@conport-plugin',
+    'codex mcp login conport',
+    'codex mcp add conport --url https://api.conport.app/mcp/ --bearer-token-env-var CONPORT_API_KEY',
+    'codex plugin marketplace upgrade',
+    'codex plugin add conport@conport-plugin',
+    'npx skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap -a codex',
+  ])
+  const skills = JSON.parse(read('.claude-plugin/plugin.json')).skills.map((path) => `\`${basename(path)}\``)
+  const install = readSection(page, '1. Install the plugin')
+  for (const skill of skills) assert.ok(install.includes(skill), skill)
+  assert.match(flat(install), /Remove old copies of the skills.*`~\/\.agents\/skills\/`/)
+  const hook = flat(readSection(page, '3. Trust the hook (optional)'))
+  assert.match(hook, /only after you have reviewed it.*`\/hooks`/)
+  assert.match(hook, /Everything works without the hook too/)
+  assert.match(flat(readSection(page, 'Updating')), /until you review it again in `\/hooks`/)
+  assert.ok(read('docs/install/other-agents.md').includes('[codex.md](./codex.md)'))
+})
+
+// The client has a session-start hook of its own; it is our package that ships none for it.
+test('the Cursor page gives the new name of the client and does not deny its hooks', () => {
+  const page = flat(read('docs/install/cursor.md'))
+  assert.match(page, /^# Grok Build \(formerly Cursor\) /)
+  assert.doesNotMatch(page, /has no session-start hook/)
+  assert.match(page, /Our package ships no hook for Cursor/)
 })
 
 test('the changelog tells the install pages were brought up to the product', () => {

@@ -164,6 +164,7 @@ const REWRITTEN = [
   [bridgeImport, /^1\. Resolve ConPort project$/],
   ['INSTALL.md', NAME_SECTION],
   ['docs/install/claude-code.md', NAME_SECTION],
+  ['docs/install/codex.md', NAME_SECTION],
   ['docs/install/cursor.md', NAME_SECTION],
   ['docs/install/other-agents.md', NAME_SECTION],
   ['docs/install/claude-ai.md', NAME_SECTION],
@@ -184,7 +185,7 @@ const PROJECT_NAME_RULE =
   "Set project_name in .conport.json at the root of the repository and commit the file. Any repository: the project's handle, e.g. prk7m2qx9d — init, list_projects and the projects page of the dashboard show it. Personal repository: <project>. Team repository: k7m2qx9d/<project> — the team ID is on the team's settings page. A bare name in a team repository sends every member to their own Private Team. Never put the API key into the file: it is committed."
 
 test('every install guide carries the project name rule word for word', () => {
-  for (const name of ['INSTALL.md', 'docs/install/claude-code.md', 'docs/install/cursor.md', 'docs/install/other-agents.md']) {
+  for (const name of ['INSTALL.md', 'docs/install/claude-code.md', 'docs/install/codex.md', 'docs/install/cursor.md', 'docs/install/other-agents.md']) {
     assert.ok(flat(name, NAME_SECTION).includes(PROJECT_NAME_RULE), `${name}: the section does not carry the rule verbatim`)
   }
 })

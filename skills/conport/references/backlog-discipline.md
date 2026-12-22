@@ -158,7 +158,7 @@ value, or none, leaves it on. Turning it off removes only the hook: the text of
 the rule and the server ceiling stay. It is the person's decision; a refusal
 never names it.
 
-**What the hook does not see.** Hosts without hooks (Cursor, Codex, other
+**What the hook does not see.** Hosts without this hook (Cursor, Codex, other
 agents), `conport api tasks create` with a parent epic run through the shell,
 and the switch turned off: there the rule is this text and the server ceiling —
 ask the person in one line in the chat and wait for an explicit yes before the

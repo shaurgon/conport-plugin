@@ -284,9 +284,13 @@ test('the overlay follows plugins.superpowers and the local file can turn it off
   assert.deepEqual(told(await start(ctx, dir)), { user: null, agent: overlayNotice('settings') })
 
   // The key decides over the old place.
-  put(dir, '.conport.local.json', { plugins: { superpowers: false } })
-  put(dir, '.superpowers/config.json', { conport: { superpowers: true } })
-  assert.ok(!(told(await start(ctx, dir)).agent || '').includes('Superpowers overlay'))
+  const left = `Old ConPort settings left (conport in .superpowers/config.json): remove them — ${MOVE_DOC}`
+  for (const enabled of [false, true]) {
+    put(dir, '.conport.local.json', { plugins: { superpowers: enabled } })
+    put(dir, '.superpowers/config.json', { conport: { superpowers: !enabled } })
+    const agent = enabled ? `${left}\n\n${overlayNotice('settings')}` : left
+    assert.deepEqual(told(await start(ctx, dir)), { user: left, agent })
+  }
 }))
 
 // The old switch is no longer read: it only gives the line about old places.

@@ -1,7 +1,7 @@
 {
   "name": "conport",
   "displayName": "ConPort",
-  "version": "28.4.0",
+  "version": "28.5.0",
   "description": "ConPort — project context: tasks, decisions, docs, progress, and semantic search. Routes to live docs at conport.app.",
   "author": {
     "name": "shaurgon"
@@ -18,5 +18,6 @@
     "project-management"
   ],
   "category": "developer-tools",
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "hooks": { "version": 1, "hooks": {} }
 }

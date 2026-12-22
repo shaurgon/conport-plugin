@@ -163,7 +163,7 @@ let through.
 `CONPORT_EPIC_GROWTH_GUARD=off` in the environment of Claude Code turns the
 hook off: it passes every call without asking ConPort. Turning it off removes
 only the hook: the text of the rule and the server ceiling stay. Other hosts
-(Cursor, Codex, other agents) have no hooks: there the agent asks in one line
+(Cursor, Codex, other agents) do not have this hook: there the agent asks in one line
 in the chat and waits for an explicit yes. The
 [server growth ceiling](#bug-ordering-and-the-server-growth-ceiling) holds on every host.
 

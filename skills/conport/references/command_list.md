@@ -12,6 +12,7 @@ row assumes a separate server named `conport`.
 |-------------|--------|
 | **Claude Code plugin** | `mcp__plugin_conport_conport__` |
 | **Claude Code CLI** | `mcp__conport__` |
+| **Codex** | `mcp__conport__` |
 | **Cursor** | `mcp__conport__` |
 | **Claude.ai Chat** | `mcp__claude_ai_conport__` |
 | **CLI without MCP** | No prefix or `init`. Read `conport api arch onboarding --project <project>` first. Without a global install, run `npx -y conport@^0.17.0 api arch onboarding --project <project>`. |

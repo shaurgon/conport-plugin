@@ -1,4 +1,9 @@
-# Cursor
+# Grok Build (formerly Cursor)
+
+Cursor has been called Grok Build since 30 November 2026. Its files and folders
+keep the old name (`.cursor/`, `~/.cursor/`), and so does the rest of this page.
+The page is about the app, not about the terminal client `grok`, which has a
+folder of its own.
 
 Cursor accepts both our MCP server and our `SKILL.md` bundles directly — no
 wrappers, no porting.
@@ -27,7 +32,7 @@ The file `.conport.json`:
 }
 ```
 
-Cursor has no session-start hook: the agent reads the file itself, by *Step 1*
+Our package ships no hook for Cursor: the agent reads the file itself, by *Step 1*
 of the `conport` skill — the root of the repository from
 `git rev-parse --show-toplevel`, `project_name` of `.conport.json` there, and a
 personal override from `.conport.local.json` beside it (kept out of git; a
@@ -110,7 +115,7 @@ chat — the skill should be offered as a slash completion.
 If the project works with the Superpowers skills, specs and plans can live in
 ConPort instead of `docs/superpowers/`. Turn it on with
 `"plugins": { "superpowers": true }` in `.conport.json`; the old switch
-`.superpowers/config.json` is no longer read. Cursor has no session-start hook:
+`.superpowers/config.json` is no longer read. Our package ships no hook for Cursor:
 the agent gets the overlay rules from the **Superpowers overlay** block of the
 `conport` skill. There is no commit guard either, so nothing refuses a commit of
 a new file under `docs/superpowers/` — the rules alone keep specs and plans out

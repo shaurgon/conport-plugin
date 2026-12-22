@@ -276,23 +276,26 @@ test('Superpowers is off only when every install of it is turned off', () => {
 
 // The old flag is no longer read: whatever it holds, the key is absent.
 test('the old overlay flag in .superpowers/config.json does not stand in for plugins.superpowers', { skip: NO_SYMLINKED_GIT }, async () => {
-  const cases = [
-    // [the old file, the line with Superpowers installed, the line without]
-    [{ conport: { superpowers: true } }, SP_SET, SP_INSTALL],
-    [{ conport: { superpowers: false } }, SP_SET, SP_INSTALL],
-    [{}, SP_SET, SP_INSTALL],
-    [{ conport: { superpowers: 'yes' } }, SP_SET, SP_INSTALL],
-    [{ other: 1 }, SP_SET, SP_INSTALL],
-  ]
-  for (const [flag, withPlugin, withoutPlugin] of cases) {
+  const left = 'Old ConPort settings left (conport in .superpowers/config.json): remove them — ' +
+    'https://conport.app/docs/projects/project-settings.md'
+  for (const flag of [
+    { conport: { superpowers: true } },
+    { conport: { superpowers: false } },
+    {},
+    { conport: { superpowers: 'yes' } },
+    { other: 1 },
+  ]) {
     const dir = repo({
       '.conport.json': settings({ codegraph: false }),
       '.superpowers/config.json': JSON.stringify(flag),
     })
-    const sp = (lines) => lines.find((l) => l.startsWith('Superpowers') || l.startsWith('`plugins.superpowers`')) ?? null
-    assert.equal(sp((await told(dir, installed({ [OFFICIAL]: true }))).user), withPlugin, JSON.stringify(flag))
-    assert.equal(sp((await told(dir, { CLAUDE_CONFIG_DIR: claudeConfig(), PATH: pathWith({ codegraph: false }) })).user),
-      withoutPlugin, JSON.stringify(flag))
+    const lines = flag.conport ? [PROJECT_LINE, left] : [PROJECT_LINE]
+    const ready = await told(dir, installed({ [OFFICIAL]: true }))
+    assert.deepEqual(ready.user, [...lines, SP_SET], JSON.stringify(flag))
+    assert.equal(ready.agent, ready.user.join('\n'), JSON.stringify(flag))
+    const missing = await told(dir, { CLAUDE_CONFIG_DIR: claudeConfig(), PATH: pathWith({ codegraph: false }) })
+    assert.deepEqual(missing.user, [...lines, SP_INSTALL], JSON.stringify(flag))
+    assert.equal(missing.agent, missing.user.join('\n'), JSON.stringify(flag))
   }
 })
 
@@ -318,7 +321,7 @@ test('when git does not answer the session start says nothing of the tools', asy
 // --- the parts --------------------------------------------------------------
 
 // The skill tells an agent with hooks what each line means: it quotes every
-// line up to its action, in the Claude Code part of step 1.
+// line up to its action, in the part of step 1 about the hook.
 test('step 1 of the skill quotes every line of the tools', () => {
   const skill = readFileSync(join(SCRIPTS, '..', 'skills', 'conport', 'SKILL.md'), 'utf8')
   const step1 = readSection(skill, 'Step 1: Determine the project name')
@@ -326,11 +329,11 @@ test('step 1 of the skill quotes every line of the tools', () => {
   assert.ok(step1.includes(route.path))
   const settings = readFileSync(join(SCRIPTS, '..', 'skills', 'conport', route.path), 'utf8')
   const step = readSection(settings, 'Step 1: Determine the project name')
-  const withHooks = step.slice(step.indexOf('**Claude Code CLI**'), step.indexOf('**Cursor, Codex')).replace(/\s+/g, ' ')
+  const withHooks = step.slice(step.indexOf("**The hook's line"), step.indexOf("**Without the hook's line**")).replace(/\s+/g, ' ')
   assert.match(withHooks, /with their consent.*When the user declines, set the key to `false`/)
-  assert.ok(withHooks.length > 100, 'step 1 has no part for Claude Code')
+  assert.ok(withHooks.length > 100, 'step 1 has no part for the hook')
   for (const head of TOOL_LINE_HEADS) {
-    assert.ok(withHooks.includes(head), `the Claude Code part of step 1 does not quote ${head}`)
+    assert.ok(withHooks.includes(head), `the hook part of step 1 does not quote ${head}`)
   }
   // The command that turns Superpowers on names the scope whose `false` wins.
   assert.ok(withHooks.includes('claude plugin enable <id> --scope <user | project | local>'), withHooks)

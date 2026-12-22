@@ -1,6 +1,8 @@
 # Other agents (`npx skills add`)
 
-Shell-capable harnesses — Codex, Copilot, Gemini, and others — use ConPort
+**Codex has a plugin:** follow [codex.md](./codex.md) instead of this page.
+
+Shell-capable harnesses — Copilot, Gemini, and others — use ConPort
 through the portable **`conport`** and **`conport-roadmap`** skills and the
 **`conport` CLI**. The CLI talks straight to the live API without an MCP server.
 
@@ -17,11 +19,11 @@ scripts). Install `conport` with `conport-roadmap`, the roadmap rules the
 npx skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap
 ```
 
-Target a specific agent with `-a` (replace `codex` with `copilot` / `gemini` /
+Target a specific agent with `-a` (replace `github-copilot` with `gemini-cli` or
 your agent):
 
 ```bash
-npx skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap -a codex
+npx skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap -a github-copilot
 ```
 
 Check that `conport/` and `conport-roadmap/` each contain `SKILL.md` and
@@ -66,7 +68,7 @@ The file `.conport.json`:
 }
 ```
 
-These agents have no session-start hook: the agent reads the file itself, by
+Our package ships no hook for these agents: the agent reads the file itself, by
 *Step 1* of the `conport` skill — the root of the repository from
 `git rev-parse --show-toplevel`, `project_name` of `.conport.json` there, and a
 personal override from `.conport.local.json` beside it (kept out of git; a
@@ -156,8 +158,8 @@ above is simpler and needs no extra configuration.
 If the project works with the Superpowers skills, specs and plans can live in
 ConPort instead of `docs/superpowers/`. Turn it on with
 `"plugins": { "superpowers": true }` in `.conport.json`; the old switch
-`.superpowers/config.json` is no longer read. These agents have no session-start
-hook: the agent gets the overlay rules from the **Superpowers overlay** block of
+`.superpowers/config.json` is no longer read. Our package ships no hook for these
+agents: the agent gets the overlay rules from the **Superpowers overlay** block of
 the `conport` skill. There is no commit guard either, so nothing refuses a
 commit of a new file under `docs/superpowers/` — the rules alone keep specs and
 plans out of git. The rules call the `conport` CLI, which takes the project from

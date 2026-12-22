@@ -4,8 +4,8 @@
 > Follow these steps in order. ConPort is a project-memory / context service:
 > once it's wired in you can track this project's tasks, decisions, and docs,
 > and search across all of them in plain language. Work in the user's harness —
-> any of Claude Code, Cursor, Claude.ai, Codex, Copilot, Gemini, or another
-> agent. Pick the path that matches your harness in **Step 2**.
+> any of Claude Code, Codex, Grok Build (formerly Cursor), Claude.ai, Copilot,
+> Gemini, or another agent. Pick the path that matches your harness in **Step 2**.
 
 The whole install is one human step (the user supplies an API key once) plus a
 few commands you run yourself. Do not improvise extra files, credentials, or
@@ -29,7 +29,10 @@ ConPort needs a per-user API key. **You never invent, store, or echo it.**
 
    or, for the `conport` CLI, by saving the key alone, one line, in
    `~/.config/conport/conport.key`, or by pasting it into the harness's secure secret / credential field (Claude
-   Code's plugin `api_key` prompt, Cursor's MCP env, Claude.ai's connector auth).
+   Code's plugin `api_key` prompt, Cursor's MCP env).
+
+Codex and Claude.ai can sign in with OAuth instead: over MCP they need no key.
+The `conport` CLI always needs one.
 
 **Secret discipline — non-negotiable:**
 
@@ -80,8 +83,9 @@ Who reads it:
 
 - **Claude Code** — the plugin's hooks at session start, which print
   `ConPort project: <project> (from .conport.json)`.
-- **Cursor and other agents** — the agent itself, by *Step 1* of the `conport`
-  skill.
+- **Codex** — the plugin's session-start hook, once the user has trusted it in
+  `/hooks`; until then the agent itself, by *Step 1* of the `conport` skill.
+- **Cursor and other agents** — the agent itself, by the same step.
 - **The `conport` CLI** (from 0.11) — for the commands that work in a project;
   `conport api …` takes the project only from `--project`.
 - **No repository (Claude.ai)** — the user names the project in the chat, in
@@ -152,7 +156,7 @@ This works immediately, **no harness restart needed**.
    the user explicitly runs a multi-agent framework. The agent-memory line is a
    separate, privately distributed unit.
 
-### Path B — you are an MCP host (Claude Code, Cursor, Claude.ai)
+### Path B — you are an MCP host (Claude Code, Codex, Cursor, Claude.ai)
 
 The MCP path exposes a richer native tool surface (`init`, `search`,
 `sync_decision`, block-level document tools, …) directly in the harness.
@@ -166,11 +170,14 @@ To wire the MCP server, follow the exact per-harness config in:
 
 - Claude Code → [docs/install/claude-code.md](./docs/install/claude-code.md)
   (the plugin marketplace installs MCP + skills + hooks in one step)
+- Codex → [docs/install/codex.md](./docs/install/codex.md) (two commands install
+  MCP + skills + a session-start hook; the user signs in and reviews the hook)
 - Cursor → [docs/install/cursor.md](./docs/install/cursor.md)
 - Claude.ai → [docs/install/claude-ai.md](./docs/install/claude-ai.md)
 
-All three point the server at `https://api.conport.app/mcp/` with
-`Authorization: Bearer ${CONPORT_API_KEY}`. After editing MCP config, tell the
+All of them point the server at `https://api.conport.app/mcp/`. Claude Code and
+Cursor send `Authorization: Bearer` with the key; Codex and Claude.ai sign in
+with OAuth. After editing MCP config, tell the
 user to reload/restart the harness, then continue at Step 4.
 
 ---
@@ -186,7 +193,7 @@ roadmap rules the `conport` skill sends you to.
 npx -y skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap -a <your-agent>
 ```
 
-Replace `<your-agent>` with your harness (`codex`, `copilot`, `gemini`,
+Replace `<your-agent>` with your harness (`github-copilot`, `gemini-cli`,
 `cursor`, …). List what's available first if unsure:
 
 ```bash
@@ -195,8 +202,9 @@ npx -y skills add shaurgon/conport-plugin --list
 
 Notes:
 
-- **Claude Code** already bundles these skills via the plugin (Path B) — you don't
-  need this command there.
+- **Claude Code** and **Codex** already bundle these skills via the plugin
+  (Path B) — you don't need this command there. For Codex without the plugin (its
+  IDE extension) pass `-a codex`.
 - **Cursor** can take the skill via `.cursor`/`.agents` skill paths or this
   command; see [docs/install/cursor.md](./docs/install/cursor.md).
 
@@ -238,6 +246,7 @@ in, or that `~/.config/conport/conport.key` holds the key alone (Step 1). Do not
 | Harness | Guide |
 |---|---|
 | Claude Code | [docs/install/claude-code.md](./docs/install/claude-code.md) |
-| Cursor | [docs/install/cursor.md](./docs/install/cursor.md) |
+| Codex | [docs/install/codex.md](./docs/install/codex.md) |
+| Grok Build (formerly Cursor) | [docs/install/cursor.md](./docs/install/cursor.md) |
 | Claude.ai (web) | [docs/install/claude-ai.md](./docs/install/claude-ai.md) |
-| Other CLI agents (Codex / Copilot / Gemini) | [docs/install/other-agents.md](./docs/install/other-agents.md) |
+| Other CLI agents (Copilot / Gemini) | [docs/install/other-agents.md](./docs/install/other-agents.md) |

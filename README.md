@@ -1,8 +1,8 @@
 # ConPort plugin
 
 MCP integration + portable skills for [ConPort](https://conport.app) — project
-context & agent memory. Packaged as a Claude Code plugin, but the MCP server
-and skills work across many clients.
+context & agent memory. Packaged as a plugin for Claude Code and Codex; the MCP
+server and skills work across many clients.
 
 ## What it ships
 
@@ -21,7 +21,7 @@ and skills work across many clients.
   - `conport:model-reviewer` — a document's draft portion of the project model against the document's text, before it is submitted; read-only; started by the session that submits the portion
 
   None of them may start subagents of its own, and none pins a model: each runs on the model of your session. The session that leads an epic with subagent-driven development dispatches them, the model reviewer aside; it starts `conport:sdd-final-reviewer` once, after every task has merged, and the reviewer hands its findings back in its answer. Dispatch any of them by hand the same way. See [docs/agents.md](./docs/agents.md).
-- **Hooks** (Claude Code only, Node.js, zero deps)
+- **Hooks** (Claude Code, Node.js, zero deps; Codex runs a `SessionStart` of its own, which names the project and its settings and fetches nothing)
   - `SessionStart` — fetches the deny-list (project conventions) from ConPort; with the Superpowers overlay on, tells the session so and names the file of the overlay rules
   - `PreToolUse(Bash)` — blocks commands matching deny-list patterns; with the Superpowers overlay on, refuses a commit that adds a new file under `docs/superpowers/specs/` or `docs/superpowers/plans/`
   - `PreToolUse(add_task / update_task)` — holds a new task in an epic that has a plan (a started plan or a plan document), and an `update_task` that attaches a task with no epic to one: without `Why not a fix round:` at the start of the description it says a finding is a fix round; with it, it asks for the person's reply `allow epic <N> in <project>` and lets one call through per reply; a subagent is told to hand the task to the session that dispatched it; when ConPort does not answer, it says to call again and writes the cause to `epic-growth-guard.log` in the plugin's data folder (`CLAUDE_PLUGIN_DATA`, else `~/.claude/plugin-data/conport`; the log keeps its newer half past 64 KiB). An epic without a plan, the tails epic of a release and a move between epics pass. `CONPORT_EPIC_GROWTH_GUARD=off` in the environment of Claude Code turns it off. The ConPort server must be connected under a name with `conport`, `Conport`, `ConPort` or `conPort` in it (the plugin's `.mcp.json` does so). A hook that does not answer within its 10 seconds refuses the call on Claude Code 2.1.295 or later (`onFailure: "block"`); an older Claude Code lets such a call through
@@ -50,7 +50,8 @@ Pick your client and follow the per-harness guide:
 | Client | Guide |
 |---|---|
 | Claude Code | [docs/install/claude-code.md](./docs/install/claude-code.md) |
-| Cursor | [docs/install/cursor.md](./docs/install/cursor.md) |
+| Codex | [docs/install/codex.md](./docs/install/codex.md) |
+| Grok Build (formerly Cursor) | [docs/install/cursor.md](./docs/install/cursor.md) |
 | Claude.ai (web) | [docs/install/claude-ai.md](./docs/install/claude-ai.md) |
 | Other agents (`npx skills add`) | [docs/install/other-agents.md](./docs/install/other-agents.md) |
 

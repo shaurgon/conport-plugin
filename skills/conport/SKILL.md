@@ -2,7 +2,7 @@
 name: conport
 description: "Use when a repository has .conport.json, a request mentions task-N or asks about a project, you plan tasks, record progress, manage documents or search project information, or project context was compacted, cleared or lost. With MCP, call ConPort init at session start and after context loss. With the CLI alone, read project onboarding first."
 metadata:
-  version: 28.4.0
+  version: 28.5.0
 ---
 
 # ConPort — Start work on a project
@@ -29,6 +29,7 @@ row assumes a separate server named `conport`.
 |-------------|--------|
 | **Claude Code plugin** | `mcp__plugin_conport_conport__` |
 | **Claude Code CLI** | `mcp__conport__` |
+| **Codex** | `mcp__conport__` |
 | **Cursor** | `mcp__conport__` |
 | **Claude.ai Chat** | `mcp__claude_ai_conport__` |
 | **CLI without MCP** | No prefix or `init`. Read `conport api arch onboarding --project <project>` first. Without a global install, run `npx -y conport@^0.17.0 api arch onboarding --project <project>`. |
@@ -93,15 +94,25 @@ For a repository that a team works on, `project_name` carries the team ID:
 The project's handle (`prk7m2qx9d`) works in any team and survives renames and
 moves — prefer it.
 
-**Claude Code CLI** — the session-start hook reads the files and prints the
+**The hook's line — look for it first, in any client.** The plugin's
+session-start hook runs in Claude Code and, once the user has trusted it in
+`/hooks`, in Codex. It reads the files and prints the
 line `ConPort project: <X> (from <.conport.json | .conport.local.json | CONPORT_PROJECT_NAME>)`.
 Unless the user named another project for this work, take the
 name and its source from that line and pass the name to `init` exactly
-as printed. If the user gave no name, look for that line first.
-**No such line — stop.** Do not call `init`. If the hook printed a
-line about the settings (`… — fix it`, `git failed (…)`), show it to the user;
-otherwise ask the user to write `project_name` into `.conport.json` at the root
-of the project (the block above) and to restart the session.
+as printed. Do not read the files again. In Codex the hook says nothing of
+Superpowers: make that check of step 8 below yourself.
+
+Without the line the client decides:
+
+- **Claude Code with the plugin** —
+  **No such line — stop.** Do not call `init`. If the hook printed a
+  line about the settings (`… — fix it`, `git failed (…)`), show it to the user;
+  otherwise ask the user to write `project_name` into `.conport.json` at the root
+  of the project (the block above) and to restart the session.
+- **Any other client** — Codex whose hook is not trusted yet, Cursor, another
+  agent, Claude Code without the plugin. Apply *Without the hook's line* below
+  in full and go on. Never wait for the hook to be trusted.
 
 Read `references/settings.md` before acting on any hook diagnostic, old
 settings, `CONPORT_PROJECT_ID`, a tool setup prompt or a misplaced root.
@@ -115,8 +126,8 @@ the handle. The root is the name after `<handle>:`; pass it to `init` as
 `root` (*Step 2*). No `ConPort root:` line — call `init` without `root`. The
 root is read from `.conport.json` alone (see `references/roots.md`).
 
-**Cursor, Codex and other agents without hooks** — apply the file rule
-yourself before the first call. Read `references/settings.md` for the
+**Without the hook's line** (not in Claude Code with the plugin) — apply the
+file rule yourself before the first call. Read `references/settings.md` for the
 complete checks and diagnostics.
 
 1. **The root.** Ask git in English, with `LC_ALL=C` before every git command
@@ -343,6 +354,10 @@ resuming an epic, and its **Release** item before handoff or merge.
 On resume use `npx -y conport@^0.23.0 epic show N -p P` and check unfinished
 dispatches before reissuing work. Read `references/dispatch.md` before a
 dispatch, review or recovery. For Superpowers use the overlay switch of Step 1.
+
+In a terminal of Orca, `npx -y conport@^0.24.0 orca idea|proposal|spec|epic|task`
+starts an agent on a row as the ConPort SDD panel does, and `orca taken` shows
+what is taken. Repeat a refused start with `--again` only on the person's word.
 
 ## BACKLOG DISCIPLINE
 

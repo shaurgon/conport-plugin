@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "conport": {
+      "url": "https://api.conport.app/mcp/"
+    }
+  }
+}
