@@ -151,7 +151,9 @@ inventory by their word, as a whole or after rows are edited.
 **The upload**, file by file:
 `npx -y conport@^0.17.0 documents upload <file> --doc-type <type> --title <title> --created-at <date>`.
 No `.md` file in the repository and none handed over: the step is empty. Write the number
-of each uploaded document into the draft.
+of each uploaded document into the draft. For a historical `plan` keep its
+path and document number together for the `none` row in step 8. Uploading
+it requires no spec and starts no epic.
 
 ## Step 3. Skeleton
 
@@ -311,6 +313,11 @@ repository the inventory holds the overview alone. The step ends when
 `arch_backfill(project, state='completed')` is accepted. While the onboarding
 is `in_progress`, `init` gives no line saying the model is required: this step
 fills it.
+
+Match every plan number from step 2 to its `none` row in the documents
+table of “Model backfill: inventory”. Follow the inventory's full
+`get_linked` and document type checks. Only confirmed absence of a linked
+spec puts “план без спеки” in that row's reason. Retry incomplete reads.
 
 ## Step 9. Summary
 

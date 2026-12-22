@@ -262,7 +262,7 @@ const injectsNoRules = (out) => !out || !(JSON.parse(out).hookSpecificOutput?.ad
 test('the rules file ships with the visibility line and the versioned CLI', () => {
   const text = rulesText()
   assert.match(text, /\[CONPORT\] Superpowers overlay: on/)
-  assert.match(text, /npx -y conport@\^0\.17\.0 plan import/)
+  assert.match(text, /npx -y conport@\^0\.21\.0 plan import/)
   assert.match(text, /<!-- conport-pull-tail -->/)
   assert.doesNotMatch(text, /\b(decision|doc|task)-\d+/)
 })
@@ -311,7 +311,7 @@ test('an idea task comes before the design, the spec closes it with awaiting-pla
   assert.match(brainstorming, /the design needs none/)
 
   const upload = step('Upload the spec')
-  assert.match(upload, /`npx -y conport@\^0\.17\.0 documents upload <draft> --doc-type spec --tags awaiting-plan`/)
+  assert.match(upload, /`npx -y conport@\^0\.21\.0 documents upload <draft> --doc-type spec --tags awaiting-plan`/)
   assert.match(upload, /link_items\(project=<project>, source_type='doc', source_id=N, target_type='task', target_id=<the idea task>, relationship='clarifies'\)/)
   assert.match(upload, /update_task\(project=<project>, task_id=<the idea task>, status='DONE', resolution=/)
   assert.match(upload, /close the idea task with a resolution naming the spec/)
@@ -325,13 +325,12 @@ test('an idea task comes before the design, the spec closes it with awaiting-pla
   assert.ok(upload.indexOf("status='DONE'") < upload.indexOf('Plan and build now?'), 'the question comes last')
 
   const plan = step('Plan')
-  assert.match(plan, /`npx -y conport@\^0\.17\.0 plan import <draft> --spec doc-N --milestone <id>`/)
+  assert.match(plan, /`npx -y conport@\^0\.21\.0 plan import <draft> --spec doc-N --milestone <id>`/)
   assert.match(plan, /the import of the plan creates the epic/)
   assert.match(plan, /roadmap rules/)
   assert.match(plan, /`spec_has_epic`/)
-  assert.match(plan, /`npx -y conport@\^0\.17\.0 plan import <draft> --spec doc-N --epic <id>`/, 'the epic of the former chain takes its plan by --epic')
+  assert.match(plan, /`npx -y conport@\^0\.21\.0 plan import <draft> --spec doc-N --epic <id>`/, 'the epic of the former chain takes its plan by --epic')
   assert.ok(plan.indexOf('--milestone <id>`') < plan.indexOf('--epic <id>`'), 'the new epic comes first')
-  assert.match(plan, /A plan with no design.*`npx -y conport@\^0\.17\.0 plan import <draft> \[--milestone <id>\]`/)
   assert.doesNotMatch(plan, /\[--epic <id>\]/, 'the epic of a designed plan is not optional')
 })
 
@@ -358,19 +357,19 @@ test('the skill and the bridge follow the same cycle', () => {
   // Every `plan import` the bridge prescribes with the overlay on for a plan with a spec
   // names the milestone of the epic it creates.
   const bridge = readFileSync(join(SCRIPTS, '..', 'skills', 'superpowers-conport', 'SKILL.md'), 'utf8')
-  const withSpec = oneLine(bridge).match(/plan import <plan(?:_path)?> --spec doc-N\S*( --(?:epic|milestone) <id>)?/g) ?? []
+  const withSpec = bridge.match(/plan import <plan(?:_path)?> --spec doc-N[^`,\n]*/g) ?? []
   assert.ok(withSpec.length >= 4, `expected the import answer and the finish prescriptions, got ${withSpec.length}`)
-  for (const cmd of withSpec) assert.match(cmd, / --milestone <id>$/, cmd)
+  for (const cmd of withSpec) assert.match(cmd, / --milestone <id> -p <project> \[--team-id <team>\]$/, cmd)
   assert.match(oneLine(bridge), /the import of the plan creates the epic/)
   // With the overlay off the bridge takes the epic the spec already has instead of a second one.
   const epicStep = oneLine(bridge.slice(bridge.indexOf('### 4. Import plan as epic + tasks'), bridge.indexOf('**Tasks:**')))
-  assert.match(epicStep, /get_linked\(\{ project, item_type: 'doc', item_id: <doc_id>, relationship: 'clarifies', direction: 'outgoing' \}\)/)
+  assert.match(epicStep, /get_linked\(\{ project, item_type: 'doc', item_id: <doc_id>, relationship: 'clarifies', direction: 'outgoing', after: 0 \}\)/)
   assert.match(epicStep, /never a second epic/)
   assert.match(epicStep, /title and description stay as they are/)
   // A re-import through the anchor never rewrites the epic the spec made, and still
   // refreshes the epic the bridge made. The sign is the bridge's own `Full plan:` line:
   // the `clarifies` link cannot be it, because step 5 links every epic, the bridge's included.
-  const step5 = oneLine(bridge.slice(bridge.indexOf('### 5. Link spec ↔ epic'), bridge.indexOf('### 6.')))
+  const step5 = oneLine(bridge.slice(bridge.indexOf('### 5. Link spec → epic'), bridge.indexOf('### 6.')))
   assert.match(step5, /relationship: 'clarifies'/, 'step 5 links the spec to every epic')
   const anchorFound = epicStep.slice(epicStep.indexOf('- Anchor found'), epicStep.indexOf('- Anchor not found'))
   assert.doesNotMatch(anchorFound, /get_linked/, 'the clarifies link step 5 writes cannot tell the spec epic from the bridge epic')
@@ -436,6 +435,7 @@ test('every journal tool call of the rules names its project', () => {
 // An epic across the roots of a project: each root is a git repository of its own.
 const oneLine = (text) => text.replace(/\s+/g, ' ')
 const AGENTS = join(SCRIPTS, '..', 'agents')
+const AGENTS_DOC = join(SCRIPTS, '..', 'docs', 'agents.md')
 const BRIDGE = join(SCRIPTS, '..', 'skills', 'superpowers-conport', 'SKILL.md')
 const SKILL = join(SCRIPTS, '..', 'skills', 'conport', 'SKILL.md')
 
@@ -455,13 +455,44 @@ function paragraph(text, lead) {
   return oneLine(text.slice(at, end < 0 ? text.length : end))
 }
 
+test('the lead passes result instructions in RULES for every Orca role', () => {
+  const overlay = rulesText()
+  const example = readFileSync(AGENTS_DOC, 'utf8')
+  const instructions = paragraph(overlay, 'Include these worker instructions in RULES for every role.')
+  const assignment = oneLine(example.split('## Dispatch through Orca')[1].split('```text')[1].split('```')[0])
+  for (const text of [instructions, assignment]) {
+    const plain = text.replaceAll('`', '')
+    assert.match(plain, /init with questions=false/)
+    assert.match(plain, /Even on continuation, use the current preamble's Orca task ID for --task-id and dispatch ID for DISPATCH and --dispatch-id/)
+    assert.match(plain, /lost.*journal for the dispatch and content before retrying/)
+    assert.match(plain, /move_refused with that ID/)
+    assert.match(plain, /Without a confirmed entry.*report the blocker/)
+  }
+  assert.match(instructions, /send `ENTRY=<E>` on its own line in one worker_done/)
+  for (const text of [overlay, example]) {
+    assert.match(text, /^ *Отдельной строкой в worker_done передай ENTRY=<ID записи>\.$/m)
+    assert.ok(text.includes("orca orchestration send --to dispatch:<id исполнителя> --type handoff --subject 'Исправления' --body-file -"))
+  }
+})
+
+test('the lead checks unfinished Orca dispatches before reissuing work on resume', () => {
+  for (const text of [rulesText(), readFileSync(SKILL, 'utf8'), readFileSync(AGENTS_DOC, 'utf8')]) {
+    const recovery = text.split('\n').find(line => line.includes('orca orchestration worker-list --run <run> --json --full'))
+    assert.ok(recovery)
+    assert.match(recovery, /open (Orca )?task without a new entry/)
+    assert.match(recovery, /each unfinished dispatch read `orca orchestration brief --dispatch <id>` and match the preamble `<P> task-<N> · <ROLE> · brief <B> · round <R>`/)
+    assert.match(recovery, /If no match or several, clarify with participants before dispatching again/)
+    assert.match(text, /An inline ENTRY is unconfirmed\. Investigate only\./)
+  }
+})
+
 test('the epic branch lives in every root of the epic', () => {
   const skill = readFileSync(SKILL, 'utf8')
   const section = oneLine(skill.slice(skill.indexOf('**Epic in its own branch.**'), skill.indexOf('ConPort does not track git')))
   const rules = paragraph(rulesText(), '**An epic across roots.**')
-  for (const [name, text] of [['the skill', section], ['the rules', rules]]) {
+  for (const [name, text, range] of [['the skill', section, '^0.17.0'], ['the rules', rules, '^0.21.0']]) {
     assert.match(text, /the branch `epic-<id>` is made only in the roots that hold tasks of the epic, each in a worktree of its own/, name)
-    assert.match(text, /`npx -y conport@\^0\.17\.0 root path <root>`/, name)
+    assert.ok(text.includes('`npx -y conport@' + range + ' root path <root>`'), name)
     assert.match(text, /cut from that root's default branch/, name)
     assert.match(text, /a refusal `root_path_unknown` is a question to the person/, name)
     assert.match(text, /A task works in the worktree of its root \(`root` of the task\)/, name)
@@ -470,9 +501,9 @@ test('the epic branch lives in every root of the epic', () => {
   }
   // The release of an epic across roots, root by root, in the skill and in the step Finish.
   const finish = overlayStep(8)
-  for (const [name, text] of [['the skill', section], ['the step Finish', finish]]) {
+  for (const [name, text, range] of [['the skill', section, '^0.17.0'], ['the step Finish', finish, '^0.21.0']]) {
     const merge = text.search(/in each root, `git merge --no-ff epic-<id>` into its base and its own push, in the order the plan of the epic gives/)
-    const check = text.search(/then `npx -y conport@\^0\.17\.0 arch check` in each root/)
+    const check = text.indexOf('then `npx -y conport@' + range + ' arch check` in each root')
     const clean = text.search(/then, in each root, the branch `epic-<id>` deleted, locally and on the server, and its worktree removed/)
     assert.ok(merge >= 0 && check > merge && clean > check, `${name}: merge, check, cleanup in each root, in this order: ${[merge, check, clean]}`)
   }

@@ -259,10 +259,10 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   // No CLI before 0.11.0 reads `.conport.json`: a range below it runs on the
   // variable alone, so after the move a recipe loses its project or writes into
   // the project a stale variable names. The onboarding procedure runs `history`,
-  // which comes with 0.15.0; the texts run the CLI with project roots, 0.17.0.
+  // which comes with 0.15.0. Project roots need 0.17.0 and epic show needs 0.21.0.
   const files = {
-    'SKILL.md': '^0.17.0',
-    'references/superpowers-overlay.md': '^0.17.0',
+    'SKILL.md': '^0.21.0',
+    'references/superpowers-overlay.md': '^0.21.0',
     'references/command_list.md': '^0.17.0',
     'references/model-backfill.md': '^0.17.0',
     'references/project-onboarding.md': '^0.17.0',
@@ -279,7 +279,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
     assert.ok(body.includes(`npx -y conport@${range} `), `${name} runs no npx -y conport@${range}`)
   }
   const fails = flat(read('references/superpowers-overlay.md').split('## When the CLI fails')[1])
-  assert.match(fails, /a `npx -y conport@\^0\.17\.0 …` command fails/)
+  assert.match(fails, /a `npx -y conport@\^0\.21\.0 …` command fails/)
 })
 
 // The entry is the section that quotes the root line, under whatever heading the release gave it.

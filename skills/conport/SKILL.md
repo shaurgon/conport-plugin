@@ -2,7 +2,7 @@
 name: conport
 description: "Use when managing project context - task planning, progress tracking, documentation, searching project information. Must run init at session start."
 metadata:
-  version: 28.0.3
+  version: 28.1.0
 ---
 
 # ConPort — Project Management System
@@ -431,8 +431,8 @@ semantics of a surface, fetch the live-docs page named in the table.
 | "Create an epic" / multi-step body of work | `add_task` with `kind='epic'` |
 | "Break it into subtasks" | `add_task` with `parent_task_id` (parent must be `kind='epic'`); in an epic that has a plan a new task is the exception of BACKLOG DISCIPLINE — `Why not a fix round:` and the person's yes |
 | Work that needs a design, before the design | `add_task` (`kind='task'`) — one task and no epic yet; never an epic of design tasks before the spec |
-| The spec is approved | upload it with the tag `awaiting-plan` (with the Superpowers overlay `documents upload <draft> --doc-type spec --tags awaiting-plan`), then `link_items` from the spec (`source_type='doc'`) to the idea task the design started from (`target_type='task'`) with `relationship='clarifies'`, and close the idea task with a resolution naming the spec (`update_task` with `status='DONE'`). There is no epic yet: the spec waits for its plan |
-| The plan is approved | the import of the plan creates the epic, in the milestone chosen by the project's roadmap rules, with the plan's tasks, its last section *Final review* among them: with the Superpowers overlay `plan import <draft> --spec doc-N --milestone <id>`; without it `add_task` with `kind='epic'` and `milestone_id`, `link_items` from the spec to it with `relationship='clarifies'`, the tasks with `parent_task_id` and the tag `awaiting-plan` taken off the spec. A spec that already clarifies an epic takes its plan there (`--epic <id>`) |
+| The spec is approved | Upload the spec with `awaiting-plan`. With the overlay run `npx -y conport@^0.21.0 documents upload <draft> --doc-type spec --tags awaiting-plan`. Without it use the `superpowers-conport` spec import and keep the verified document number in the design file's anchor. If there was an idea, use `link_items` from the spec (`source_type='doc'`) to the idea task (`target_type='task'`) with `relationship='clarifies'`, then close the idea task with a resolution naming the spec (`update_task` with `status='DONE'`). There is no epic yet. |
+| The plan is approved | With a verified spec, the import of the plan creates the epic in the chosen milestone and its tasks including *Final review*. With the overlay run `npx -y conport@^0.21.0 plan import <draft> --spec doc-N --milestone <id>`. Use `--epic <id>` for the epic the spec already clarifies. Without the overlay follow `superpowers-conport`. Confirm the file pair and verify the spec document first, then reuse the epic or call `add_task` with `kind='epic'` and `milestone_id`. Import tasks with `parent_task_id`, keep the anchors, link the spec to the epic with `clarifies` and remove `awaiting-plan` if present. The plan stays in git with no plan document or `derived_from` link. |
 | "Move task X under epic Y" / re-parent | `update_task` with `parent_task_id` (target must be `kind='epic'`; `0` detaches to root) |
 | Taking a task into work, filing or moving an epic or a task, calling a task waiting, closing an epic or a milestone, talking about a release, a bump or a deploy, reporting open work to the user | the **conport-roadmap** skill first — its rules decide the milestone, the epic and what may be said about the release |
 | "Roadmap" / "milestones" / "what ships in the release" | `list_milestones` (roadmap view, `include_closed=true` for history) |
@@ -530,6 +530,122 @@ brief → IN_PROGRESS → work → report → REVIEW → review
   is listed in `review_tasks` of `init` and in `stale_review` of `get_agenda`
   until a separate reviewer writes its `review` entry.
 
+**Dispatch from the journal.** For an ordinary epic task check project P,
+task N, dependencies, assignment, status and expected round R. Choose one
+launch per role. Use Orca only if the lead chose Orca dispatch. A panel
+or an open terminal alone leaves ordinary dispatch in effect. Project
+constraints and the assignment take precedence over the role procedure.
+Keep Final review with the lead under its existing rules.
+
+- **Original brief B.** Create the branch and worktree as in *Epic in its
+  own branch*. In the new task worktree before the first commit,
+  read `git rev-parse HEAD`. Begin the brief with `ROOT=<task root name>`
+  and then `BASE=<full SHA at branch point>`. Use `ROOT=.` for one unnamed
+  repository. Include the plan section, acceptance criteria, context,
+  checks and role signatures. Keep the returned entry ID B and take the
+  task into IN_PROGRESS before dispatch. Reuse this worktree and B for
+  every role. Resolve any ambiguity before proceeding. A later reviewer
+  brief cannot replace B.
+- **Ordinary dispatch.** Give the role P, N, R, the constraints, its action
+  and `npx -y conport@^0.21.0 journal get --task N --entry B -p P`.
+  Leave the brief in the journal. Require `HEAD=<full result SHA>` first
+  on report and fix. On review require `BRIEF=<B>` then `HEAD=<checked SHA>`.
+  Omit DISPATCH. Use the selected subagent types below or give the client's
+  own subagent the procedure from `conport agent implementer` (work and
+  fixes) or `conport agent reviewer`. Continue the implementer for fixes.
+- **Orca dispatch.** Use the exact form in *Dispatching a subagent* in
+  `references/superpowers-overlay.md` for the chosen role in place of
+  ordinary dispatch. Fill in the same B, expected round, Git, checks and
+  language rules. Use `orca orchestration worker-start --spec-file -`
+  with the chosen agent and prepared copy for the implementer and separately
+  for an independent reviewer in REVIEW. Continue the original implementer
+  after worker_done with the fixer assignment and V via
+  `orca orchestration send --to dispatch:<id исполнителя> --type handoff --subject 'Исправления' --body-file -`.
+  Use the implementer procedure for fixes. No new launch or `--keep-open`.
+  If unavailable, stop and agree on a replacement. Workers call
+  `init(questions=false)`, start no workers and neither retake the task
+  nor create a second worktree, integrate or close it.
+- **Headers.** In Orca prepend `DISPATCH=<current dispatch.id>` to the
+  ordinary result lines, using each assignment's own preamble even on
+  continuation. The brief has no DISPATCH. Write each key on its own
+  unindented line, no spaces around `=`, then a blank line and Markdown.
+  Substitute full commit IDs and positive decimal entry IDs. For work
+  without repository changes and without a branch write only `ROOT=none`
+  in the brief header. Skip branch creation, SHA reads, BASE and HEAD in
+  every role, retain BRIEF on review and specify what to check in W in
+  place of the range. Missing boundaries on code work require clarification.
+- **One result.** Sign as B directs and write one report, review or fix
+  via MCP or `npx -y conport@^0.21.0 journal add --task N --kind <kind> --author <signature> --body-file - -p P`.
+  Add `--verdict approve` or `--verdict changes_requested` only on review,
+  with reasons in the body. If the response is lost, check assignment and
+  content in the journal before retrying. In Orca verify the ID E, then
+  include `ENTRY=<E>` on a separate line in the single worker_done of
+  that assignment. Report `move_refused` with the saved ID. Without a
+  confirmed entry report the blocker and never claim completion.
+
+**Review only the submitted work.** Give the reviewer B and W, the latest
+verified work entry matching the assigned task and actual tip. Read each
+by `--entry`. Resolve any unverified addendum before dispatch.
+
+- First review covers `BASE..HEAD` from B to report W. After a branch
+  move before first review, continue the implementer in REVIEW for a
+  report of the move, changes and new tip. Verify both reports against
+  their assignments and use the second as W. Keep the original BASE.
+- For a fix give both fix W and the immediately preceding review V that
+  prompted it. Check only `FIX_BASE..HEAD` including regressions. Read
+  FIX_BASE from the checked HEAD in V even when the summary is cleared,
+  and HEAD from W. A `changes_requested` in R needs IN_PROGRESS R+1 for
+  the fix. A Minor fix after `approve` stays in REVIEW R. Both need
+  another independent review.
+- Run the following checks before dispatch. Include them in full in
+  ordinary reviewer instructions or in RULES for Orca. Require the
+  reviewer to repeat them immediately before recording a verdict and
+  stop without a verdict for clarification on any mismatch. For
+  `ROOT=none` send only the instruction to check the assigned subject
+  in W against B and any V, checking for later addenda without Git.
+- Verify the task root and entries. FROM must match BASE in B or the
+  checked HEAD in V for a fix. TO must match HEAD in W. Check for later
+  addenda. In the task worktree require `git rev-parse HEAD` to equal TO,
+  `git merge-base --is-ancestor <FROM> <TO>` to succeed and a positive
+  `git rev-list --count <FROM>..<TO>`. Compare commits and changed files
+  against the reports and confirmation from whoever moved the branch.
+  Foreign commits, even with a valid ancestor, missing bounds, wrong
+  root, tip mismatch or uncertainty stop dispatch and acceptance.
+  Reconcile with the implementer and branch mover. Never substitute
+  `main`, `--base`, the current epic tip or a previous report.
+
+**Handle Orca notifications in order.** Stop at the first outcome.
+
+1. Check message and action history. Silently skip an already handled
+   assignment with the same ENTRY and outcome even on an unchanged card.
+   A continuation with a new assignment and ENTRY is separate. Resolve
+   contradictions or uncertain prior handling first.
+2. For `failed`, unknown outcome, unconfirmed ENTRY or `move_refused`,
+   investigate only, even if an approval exists. Preserve any saved entry.
+   An inline ENTRY is unconfirmed. Investigate only.
+3. For a fresh `succeeded` recover the dispatch from worker_done or DISPATCH.
+   Read `orca orchestration brief --dispatch <id>` and
+   `orca orchestration worker-show --dispatch <id> --json --full`.
+   Match text, receipt, recipient and any continuation message back to
+   the original implementer. Read E, B and relevant W and V by ID in P
+   and N. Check dispatch, role, kind, signature, R, bounds, BRIEF and
+   HEAD as applicable. Trace both assignments and session reuse. Stop
+   if the author reviews or the reviewer fixes, even under another name.
+   Agent type, author, terminal, runId or dispatch alone cannot establish
+   independence. Clarify missing history or mismatches with participants.
+   Require independent review if identity remains uncertain.
+4. Read the fresh card and full journal including addenda. Silently skip
+   a result superseded or overtaken by verified later work. Otherwise
+   require REVIEW R without current verdict after report or fix,
+   IN_PROGRESS R+1 after `changes_requested` in R, or REVIEW R with
+   current approval after `approve`. Investigate unexplained mismatches
+   even after a lost response.
+5. Only for a newly confirmed result suggest one step. Give `wait_assignee`
+   first for another, former or unconfirmed assignee. Otherwise give
+   `review` for report or fix, `fix` for requested changes or `accept` for
+   current approval. Never write, change status, dispatch or merge
+   automatically on notification.
+
 **Review refusals — one action each.** A refused write changes nothing. The
 answer carries `error`, a `message` that prescribes the action, and `context`
 (`task_id`, `status`, `review_round`, and the last verdict where it matters).
@@ -558,12 +674,40 @@ whose tasks take more than one review round, gets an integration branch
 off main), and the agent coordinating the epic (the orchestrator) works in
 that worktree, not in the main checkout.
 
-- **A task** gets its own branch from the epic branch and merges back into the
-  epic branch only after its review is approved and its checks pass.
+- **On resume** run `npx -y conport@^0.21.0 epic show N -p P` for epic N
+  (add `--json` for structured output). Each child shows its round,
+  current verdict and one suggested `next`. A verdict counts only in
+  its own round until an addendum. Compare assignments by handle. For
+  `wait_assignee` coordinate with the assignee or owner. A free task,
+  your own or one in a personal team follows its status. Check dependencies
+  and existing assignments before acting. Each call reads current state
+  independently of notifications, worker history, Git and CI.
+  For an open Orca task without a new entry, run `orca orchestration worker-list --run <run> --json --full`. For each unfinished dispatch read `orca orchestration brief --dispatch <id>` and match the preamble `<P> task-<N> · <ROLE> · brief <B> · round <R>`. If no match or several, clarify with participants before dispatching again.
+- **Git permissions** apply to every step for both lead and worker,
+  including Merge and release. Follow the repository's rules. Pass any
+  reserved action to the authorized participant with project, epic number,
+  root, source and target branches, expected tip and required checks.
+  Wait for confirmation that the required base tip reached the epic branch
+  before cutting a task branch from it.
+- **A task** merges back only after approval and passing checks. For tasks
+  and Final review fixes verify the reviewed tip reached the epic branch
+  and checks passed. Record the actual merge commit and results in that
+  task's `resolution` on DONE. Keep the task open and worktree intact on
+  conflicts, failures or missing confirmation. Remove the worktree only
+  after closure if allowed.
 - **Release:** merge the local main into the epic branch, run the checks there,
   leave for the main checkout, merge the epic branch into main with
   `git merge --no-ff` (the facts of git of the project model date a change by
   its merge: *The anchor check*), push main.
+- **Readiness and integration.** `ready` requires at least one child, all
+  closed and a positive latest readiness mark at least as recent as every
+  child. It proves neither merge nor push. Verify project and epic N before
+  handoff or integration. The integrator records the actual merge commit,
+  checks and push outcome or partial failure once via `log_progress` with
+  `linked_item_type="task"` and `linked_item_id=N`, using a distinct title
+  from either readiness mark. On handoff return that progress ID. On
+  restart read the linked progress and verify the commit against main.
+  Never write to the epic journal, reopen a child or create a task for it.
 - **Database migrations** are applied before that push, on the owner's
   command.
 - **No workarounds:** never push from a worktree into main, never override
@@ -577,7 +721,8 @@ that worktree, not in the main checkout.
   from that root's default branch; a refusal `root_path_unknown` is a question
   to the person. A task works in the worktree of its root (`root` of the
   task): its branch is cut from `epic-<id>` of that root, its reviewer compares
-  `BASE` and `HEAD` of that repository, and it merges into `epic-<id>` of that
+  `BASE` and `HEAD` of that repository on first review (`FIX_BASE` and
+  `HEAD` on re-review), and it merges into `epic-<id>` of that
   root after the checks of that repository; the final reviewer and the gap
   hunter take the list `(root, worktree, base)` of every root of the epic.
   Release, root by root: in each root, `git merge --no-ff epic-<id>` into its
@@ -622,8 +767,9 @@ project turns it on.
   context). Read the file before any spec or plan work. An agent without hooks
   checks the switch at the start of the session and, when it is on, reads that
   file before any spec or plan work.
-- **SDD's subagents** are the plugin's agent types in Claude Code:
-  `conport:sdd-implementer`, `conport:sdd-task-reviewer`, `conport:sdd-fixer`,
+- **SDD's subagents** in ordinary Claude Code dispatch are
+  `conport:sdd-implementer`, `conport:sdd-task-reviewer`,
+  `conport:sdd-fixer` if the implementer session was lost,
   `conport:sdd-gap-hunter`, and `conport:sdd-final-reviewer` for the final
   review of the whole branch. They run on the session's model and start no
   subagents of their own.
@@ -860,8 +1006,9 @@ epic or reporting an epic's progress.
   (`epic_growth_ceiling`): on that refusal execute the calls in `suggestions`.
   File a Bug (`kind='bug'`) only for a confirmed behaviour defect found outside
   the fix rounds of an epic that has a plan; new work is `kind='task'`.
-- **Depth is one level:** the re-review after a fix round checks only that
-  round's diff; what it finds goes into the next fix round of the same task —
+- **Depth is one level:** the re-review after a fix round checks only
+  `FIX_BASE..HEAD` from review V to fix W as in *Review only the submitted
+  work*. What it finds goes into the next fix round of the same task —
   nothing from it is filed or dropped. After the third failed fix round the
   task is BLOCKED, the finding stays in its journal, the epic is not ready, and
   the user is told one action.

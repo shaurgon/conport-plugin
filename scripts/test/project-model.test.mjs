@@ -104,12 +104,12 @@ test('the overlay submits the portion right after plan import', () => {
   // The portion is reviewed before it is submitted, by the order the skill gives.
   const flat = submit.replace(/\s+/g, ' ')
   const submitted = flat.indexOf('arch_submit(')
-  for (const step of ['*The review of a document portion*', 'npx -y conport@^0.17.0 arch review-input doc-N']) {
+  for (const step of ['*The review of a document portion*', 'npx -y conport@^0.21.0 arch review-input doc-N']) {
     const at = flat.indexOf(step)
     assert.ok(at >= 0, `the step has no ${step}`)
     assert.ok(at < submitted, `${step} comes after arch_submit(`)
   }
-  assert.match(submit, /npx -y conport@\^0\.17\.0 arch submit /)
+  assert.match(submit, /npx -y conport@\^0\.21\.0 arch submit /)
   assert.match(submit, /"source": "doc-N"/)
   // Nothing submits a portion before the plan is imported.
   for (const step of steps.slice(0, steps.findIndex((s) => s.title === 'Plan'))) {

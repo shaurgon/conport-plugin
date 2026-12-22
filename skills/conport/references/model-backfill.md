@@ -172,6 +172,24 @@ whose things are not in the code is a candidate for `history`. The full read
 comes in the pass. A `runbook` document gets the role `none`; when it
 describes how the system is built, give it a new type first, then the role.
 
+**Historical plans.** Give every `plan` its own numbered row with role
+`none`, including the numbers in the onboarding draft. For each `doc-M` call
+`get_linked(project=<project>, item_type='doc', item_id=M, relationship='derived_from', direction='outgoing', after=0)`.
+Pass each `next_after` as `after` until `next_after=null`. For every document
+target read `get_document(project=<project>, document_id=<target_id>)`
+and check `doc_type=spec`. A shared epic or a link to `other` is insufficient.
+If a page or target cannot be read, retry and leave the result unresolved.
+Only after a complete check with no spec put “план без спеки” in that
+plan's reason, with the known epic and any ambiguity. Continue the pass.
+Keep an old spec without a plan as it is.
+
+The note creates no debt. The plan rule for `no_portion` applies to an
+active spec without a portion when the spec and a plan clarify the same
+epic and the plan was created after the project's first model portion.
+It covers a spec with no role or, before backfill, one with `structure`
+or `history`. During and after backfill those two roles independently
+require a portion. A document with role `none` never owes one.
+
 **Corrections on the way, all before the first portion of the document:**
 
 - a wrong type — the column "new type". A new type other than `spec` or

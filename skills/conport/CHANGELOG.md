@@ -1,5 +1,19 @@
 # conport changelog
 
+## 28.1.0
+
+- The overlay and commit guard now use a CLI that verifies a spec before
+  every plan import. The bridge preserves the project and team when handing
+  off to the CLI. Without the overlay it verifies the design and anchors
+  before importing the epic and tasks, keeping the plan in git.
+- The command reference covers retries, historical plans and duplicate
+  files. Onboarding and model backfill record plans without a verified spec
+  link after checking every page of links.
+- The skill and Superpowers overlay explain how to dispatch one role through
+  Orca, resume the implementer for fixes, verify journal entries after a
+  restart and review only the relevant commits. The agents and project
+  status guides show the handoff and how to read `conport epic show N`.
+
 ## 28.0.3
 
 - When ConPort creates or reuses a pattern automatically, its `derived_from` links cite the source decisions without changing their currency. Current sources stay in `list_decisions` and count toward the total in `init`. Existing absorption marks require separate review.

@@ -100,14 +100,15 @@ to the project's instructions (`CLAUDE.md` or `AGENTS.md`):
 `Specs and plans of this project live in ConPort — follow the ConPort Superpowers overlay`.
 The rules are [skills/conport/references/superpowers-overlay.md](./skills/conport/references/superpowers-overlay.md);
 they call the `conport` CLI, which takes the project from `.conport.json` from
-0.11 on: `npx -y conport@^0.17.0`. The CLI does not see the plugin's `api_key`:
+0.11 on: `npx -y conport@^0.21.0`. The CLI does not see the plugin's `api_key`:
 it needs `CONPORT_API_KEY` in the environment or the key alone in
 `~/.config/conport/conport.key`.
 
 | Command | Does |
 |---|---|
 | `documents get doc-N [-o <file>] [--force]` | Writes a document to a local file (default `.superpowers/docs/doc-N.md`) with a `<file>.conport.json` beside it |
-| `plan import <file> [--spec doc-N] [--epic N] [--milestone N]` | Stores a plan file as a `plan` document and creates or updates its epic and one task per `### Task N:` section |
+| `plan import <file> --spec doc-N --milestone <id>` | Stores a `plan` document, creates its epic in the chosen milestone and files one task per `### Task N:` section |
+| `plan import <file> --epic <id> [--spec doc-N]` | Uses the existing epic and its single linked spec, or an explicitly supplied matching spec |
 | `plan pull <epic\|doc-N> [-o <file>] [--force]` | Writes the plan with its finish tail to a local file (default `.superpowers/plans/doc-M.md`) |
 | `superpowers migrate [--apply]` | Moves the specs and plans the bridge had half-imported into ConPort documents; without `--apply` it only reports |
 | `superpowers relink [--apply]` | Turns the `Spec:` and `Plan:` lines earlier imports wrote into task descriptions into graph links (plan `clarifies` task, plan `derived_from` spec) and removes the lines; without `--apply` it only reports |
@@ -115,6 +116,35 @@ it needs `CONPORT_API_KEY` in the environment or the key alone in
 `--force` overwrites a local file edited since it was written, discarding the
 edits. Turning the overlay off: remove the key; the `plan` documents stay in
 ConPort.
+
+### Importing and retrying a plan
+
+Every import, even after `plan pull`, reads a `spec` in the same project
+before writing. The CLI checks `--spec` first, then the epic's single spec,
+then `spec_doc_id` from `<file>.conport.json`. Resolve multiple or conflicting
+specs first. A missing, malformed, deleted or wrong-type sidecar reference
+cannot confirm a spec. Refusal leaves the server and files unchanged.
+
+- On `spec_required` for an existing epic, link the spec to that epic with
+  `clarifies` and retry. After an interrupted import with only the plan
+  linked, retry with `--epic <id> --spec doc-N` to finish the same import.
+- On `spec_required` for a new epic, run
+  `npx -y conport@^0.21.0 plan import <file> -p <project> [--team-id <team>] --spec doc-N --milestone <id>`.
+  Keep the original project, team and any chosen milestone. Omit the
+  brackets and, if no team was specified, the team option. The CLI prints
+  its own exact version in the retry. This check comes before `milestone_required`,
+  which asks for the milestone. For `spec_has_epic` use the named `--epic`.
+
+Both documents clarify the epic. The CLI also writes `plan -derived_from-> spec`
+and a `clarifies` link from the plan to each task with description `Task N`.
+Retries retain numbers and fill gaps. With the overlay on, the bridge only
+prints the command. Without it, the bridge verifies the file pair and spec
+before importing the epic and tasks. The anchored plan stays in git with no
+plan document or `derived_from` link.
+
+Historical plans without specs can still be uploaded, migrated and read.
+See the [command reference](./skills/conport/references/command_list.md)
+for merging duplicate files and interpreting `plansWithoutSpec`.
 
 ## Paths (Claude Code hooks)
 

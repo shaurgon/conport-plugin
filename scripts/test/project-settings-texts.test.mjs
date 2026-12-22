@@ -149,7 +149,7 @@ test('finish compares the sidecar with the project of the settings, not with the
   const finish = bridge.slice(bridge.indexOf('\n## Mode: finish\n'), bridge.indexOf('\n### Output — no sidecar\n'))
   assert.ok(finish.length > 0, 'the finish section was not found')
   assert.match(finish, /проект в <plan_path>\.conport\.json: <sidecar project>; проект настроек: <name> \(<source>\)/)
-  assert.match(finish, /Сделай сейчас: укажи <sidecar project> в project_name файла <settings file>, затем повтори finish\./)
+  assert.match(finish, /Сделай сейчас: укажи <sidecar project> в project_name файла <settings file>, открой новую сессию для <sidecar project> и в ней повтори finish\./)
   assert.doesNotMatch(finish, /CONPORT_PROJECT_NAME: <name>/)
   assert.doesNotMatch(finish, /в CONPORT_PROJECT_NAME/)
   const resolve = bridge.slice(bridge.indexOf('### 1. Resolve ConPort project'), bridge.indexOf('### 2. Import spec doc'))
@@ -158,13 +158,21 @@ test('finish compares the sidecar with the project of the settings, not with the
   assert.match(resolve, /`ConPort project:/)
 })
 
-test('every npx conport recipe names ^0.17.0', () => {
+const CLI_021 = new Set([
+  'README.md',
+  'docs/agents.md',
+  'docs/install/claude-code.md',
+  'skills/superpowers-conport/SKILL.md',
+])
+
+test('every npx conport recipe names the CLI range required by its guide', () => {
   const wrong = []
   let seen = 0
   for (const name of REWRITTEN) {
+    const expected = CLI_021.has(name) ? 'npx -y conport@^0.21.0' : 'npx -y conport@^0.17.0'
     for (const found of text(name).matchAll(/npx(?: -y)? conport(?![\w-])(?:@[^\s`'"]+)?/g)) {
       seen += 1
-      if (found[0] !== 'npx -y conport@^0.17.0') wrong.push(`${name}: ${found[0]}`)
+      if (found[0] !== expected) wrong.push(`${name}: ${found[0]}`)
     }
   }
   assert.ok(seen > 0, 'no npx conport recipe was read')

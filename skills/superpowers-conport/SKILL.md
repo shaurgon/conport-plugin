@@ -2,7 +2,7 @@
 name: superpowers-conport
 description: "Use when superpowers brainstorming/writing-plans produced a design.md + plan.md and the work needs to land in ConPort as a spec doc + epic + tasks. Use when such a plan has been executed and the final whole-branch review is clean, and the work is about to be declared finished — finish mode audits the plan's epic and prints a release-readiness verdict. Idempotent via inline HTML-comment anchors written back into the source files."
 metadata:
-  version: 28.0.3
+  version: 28.1.0
 ---
 
 # superpowers-conport — Bridge
@@ -24,7 +24,7 @@ in `finish` mode for the release verdict before handing over to
 
 | Invocation | Mode | What it does |
 |---|---|---|
-| default, no argument | `import` | spec → document, plan → epic + tasks, contract blocks back into the plan |
+| default mode | `import` | With the overlay, print the CLI command. Otherwise import a confirmed pair or an explicitly requested spec alone. |
 | argument `finish` | `finish` | read-only audit of the plan's epic; prints a release verdict, writes nothing |
 
 `finish` is the plan's terminal step (see step 4.5) — the last thing done on the plan, run
@@ -65,18 +65,27 @@ The plan goes into ConPort through the CLI, which owns that step, so the bridge 
 with that single action and stops:
 
 ```
-[superpowers-conport]
-  Superpowers overlay: on — nothing written
-  Do now: npx -y conport@^0.17.0 plan import <plan> --spec doc-N --milestone <id>
+npx -y conport@^0.21.0 plan import <plan> --spec doc-N --milestone <id> -p <project> [--team-id <team>]
 ```
 
 `<plan>` is the plan draft the bridge was invoked on (`<plan_path>`); `doc-N` is the
 ConPort document of the approved spec, the one `documents upload … --tags awaiting-plan`
 returned; `<id>` is the milestone of the epic, chosen with the person by the project's
-roadmap rules — the import of the plan creates the epic. None of them is looked up or
-created here — an id the bridge does not know stays as the placeholder. A spec that already
+roadmap rules — the import of the plan creates the epic. Substitute the supplied
+path and numbers, leaving a placeholder for each unknown value. Look up or
+create nothing here. A spec that already
 clarifies an epic is refused by the import with `spec_has_epic`, which names the epic to pass
-as `--epic <id>` instead.
+as `--epic <id>` instead of `--milestone <id>`.
+
+In this and every CLI prescription below, preserve the original project and team.
+Use the supplied project before the local settings. For a team-prefixed
+address put the project part in `-p` and the team in `--team-id`, preserving
+an explicit team flag. Keep unknown values as placeholders. Omit the
+optional team argument when no team was specified and never print the square
+brackets. Shell-quote each substituted value as one argument, including a path
+with spaces or apostrophes. Repeat the same command on retry. Stop before step 1,
+including `init`. Only the subsequent CLI run checks the spec, can refuse with
+`spec_required` and can return a plan number and write `plan -derived_from-> spec`.
 
 **`finish` picks its route by the input file, with the overlay on or off** — never by the
 switch: a plan imported by this bridge before the overlay was turned on stays on disk while
@@ -94,7 +103,7 @@ pulled plan's epic exists, and the bridge, finding no anchors, would start a sec
 is never the answer on the anchor route with the overlay on either, because it writes
 nothing then. On the anchor route the overlay changes only the prescriptions that would name
 it: the missing-tasks item (last bullet below), and the no-epic-anchor report and the
-no-project case, which both prescribe `npx -y conport@^0.17.0 plan import <plan_path> --spec doc-N --milestone <id>`
+no-project case, which both prescribe `npx -y conport@^0.21.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>]`
 directly, then re-run `finish` on the file `plan pull` writes (see `### Sources` and
 `### Output — no epic anchor`). On the anchor route with the overlay off, the bridge's
 `import` stays the answer, as written in `## Mode: finish`.
@@ -109,14 +118,14 @@ inputs only, taken in this order:
 
 - **The sidecar is read first** — it is local, so it is read before any ConPort call. A
   sidecar that is missing, unreadable or carries no `epic_id` leaves the audit with no
-  subject: RELEASE BLOCKED with the single action `npx -y conport@^0.17.0 plan pull …`, reported
+  subject: RELEASE BLOCKED with the single action `npx -y conport@^0.21.0 plan pull …`, reported
   by `### Output — no sidecar`, and nothing else is checked. It is never read as "nothing left
   to close".
-- **Then the project.** `project` is resolved as in step 1. When `init` finds no project,
-  or finds one whose handle is not the sidecar's `project`, the plan came from another
-  project: RELEASE BLOCKED naming both (see the no-project case in `### Sources`). A sidecar
+- **Then the project.** Use the session context as in step 1. If session startup
+  reported no such project or the verified handle differs from the sidecar's
+  `project`, report RELEASE BLOCKED naming both (see `### Sources`). A sidecar
   whose `project` is a string of digits was written by an earlier CLI: RELEASE BLOCKED with
-  the single action `npx -y conport@^0.17.0 plan pull <epic_id> -o <plan_path>`.
+  the single action `npx -y conport@^0.21.0 plan pull <epic_id> -o <plan_path>`.
 - **Epic and spec come from the sidecar.** `epic_id` replaces the `conport-epic` anchor and
   `spec_doc_id` replaces the `conport-spec` anchor of the paired design file; no design file
   is read. A sidecar whose `spec_doc_id` is absent or null omits the spec header line,
@@ -130,18 +139,33 @@ inputs only, taken in this order:
 - **Missing tasks are answered by the CLI, not by the bridge's import** — on the pulled
   route always, and on the anchor route when the overlay is on.
   Wherever the audit would prescribe the bridge's import for plan tasks absent from the epic
-  `<M>`, it prescribes instead: `npx -y conport@^0.17.0 plan import <plan_path> --epic <M>`, then
-  `npx -y conport@^0.17.0 plan pull <M>`, then re-run `finish` on the pulled file. `--epic` keeps
+  `<M>`, it prescribes instead: `npx -y conport@^0.21.0 plan import <plan_path> --epic <M> -p <project> [--team-id <team>]`, then
+  `npx -y conport@^0.21.0 plan pull <M> -p <project> [--team-id <team>]`, then re-run `finish` on the pulled file. `--epic` keeps
   the tasks on the epic being audited; without it a plan never imported through the CLI
-  would start a new epic.
+  would start a new epic. This still requires a verified spec. If the epic
+  has none and the sidecar cannot supply one, `spec_required` tells the person
+  to link the spec to the epic with `clarifies` and retry.
 
 Everything else — the listing, the ledger, the open-task and candidate rules, the verdicts —
 is the audit of `## Mode: finish` unchanged.
 
 ## Inputs
 
-- `<spec_path>` (optional) — path to a `*-design.md`. If omitted, pick the newest file in `docs/superpowers/specs/` by mtime.
-- `<plan_path>` (optional) — path to the matching `*.md` plan. Derive from spec by replacing `/specs/` with `/plans/` and dropping the `-design` suffix. Skip the plan stage silently if the derived file does not exist.
+- **Import without the overlay.** Before step 1 read both files. Two explicit
+  paths `<plan_path>` and `<spec_path>` are the person's pair. With one path,
+  require exactly one matching sibling pair `plans/<name>.md` and
+  `specs/<name>-design.md` under the same directory. Ignore modification times.
+  Check any `**Spec:**` or `**Спека:**` header outside fences against the chosen
+  design by path or, for a document reference, its verified anchor in step 2.
+  With neither path, a missing or ambiguous pair, a contradictory reference
+  or a failed identity check, write nothing and say only
+  “Спека этого плана не подтверждена. Повторите импорт с явно указанными файлами плана и его спеки”.
+- **Spec alone.** If the person explicitly requests just the design, read
+  `<spec_path>` and run steps 1, 2 and 6 only. Never fall back to this mode
+  after a failed plan import.
+- For `finish` without the overlay take the supplied plan or its unique match
+  from the design, asking for the plan path if unclear. A missing design does
+  not prevent the read-only audit of a historical plan.
 - Overlay on (see `## Overlay mode`): `finish` takes `<plan_path>` as given, and with no path
   given the newest `.superpowers/plans/*.md` by mtime — never a plan derived from
   `docs/superpowers/specs/`; with no path given and no `.superpowers/plans/*.md` on disk, ask
@@ -156,31 +180,66 @@ A spec and a plan say which units the release of this epic raises ("the release 
 raises the CLI and the plugin"); each names no version number of a unit. The release step
 picks the number, after the merge into the main branch, by the release rules of the
 **conport-roadmap** skill: specs written side by side do not know which of them ships first,
-and each would claim the same next number. Before step 2 of `import`, read both files for a
+and each would claim the same next number. Before step 2 of `import`, read the input files for a
 version a unit is to ship as; when one names it, tell the user in one line which lines do,
-and with their consent rewrite each as "the release of this epic raises <unit>" before the
-import.
+and ask for a corrected draft saying "the release of this epic raises <unit>".
+Stop without editing either file.
 
 ## Flow
 
 ### 1. Resolve ConPort project
 
-Take the project name from the project's settings, as *Step 1* of the **conport** skill does: with hooks, the `ConPort project: <name> (from <source>)` line of session start; without them, `project_name` of `.conport.json` at the root of the repository, `.conport.local.json` over it, else the env var `CONPORT_PROJECT_NAME` — exactly as written, team ID included. Remember where it came from (`<source>`: `.conport.json`, `.conport.local.json` or `CONPORT_PROJECT_NAME`). Call `mcp__conport__init({name: <name>})`. If nothing names a project, stop and ask the user to set `project_name` in `.conport.json` (see *Step 1* of the **conport** skill); never derive the name from the repository or the working directory.
+Use the **conport** skill's session-start context. Neither `import` nor `finish`
+calls `init`, even with `questions=false`. It can update gap state even when
+it issues no questions. Session setup is separate from the bridge.
 
-If `init` answers `project_not_found`, tell the user and call `create_project` only when they say so. If it answers `project_name_in_other_team`, show its `candidates` and ask the user to put the chosen name into `project_name` of `.conport.json`.
+Read the configured address and its source as in *Step 1* of **conport**.
+With hooks use `ConPort project: <name> (from <source>)`. Without hooks read
+`project_name` of `.conport.json` at the repository root, `.conport.local.json` over it,
+then `CONPORT_PROJECT_NAME` as fallback. Keep any team prefix. Never infer a
+project from the directory. Use the session's `project` handle for all calls
+only when the address matches the one initialized at session start, the
+returned handle or the returned `canonical_name`.
 
-Record the `project` it returns — the project's handle — and pass it as `project` in all subsequent calls.
+If session startup already reported `project_not_found`, use the no-project
+report below for `finish` and stop an import. Project setup with `create_project`
+is a separate action on the user's word. For `project_name_in_other_team`
+show the session's `candidates` and ask the user to configure the chosen
+address before restarting the session.
+
+Otherwise, if the address or matching context is missing, stop before any
+call or edit (`finish` reports RELEASE BLOCKED). Have the session owner
+establish the configured project's context outside the bridge and retry.
+Never switch projects or issue questions as part of the check.
 
 ### 2. Import spec doc
 
-Read `<spec_path>` (Read tool).
+**Read before writing.** For a plan run step 4's Final review and roots checks
+now. Read the design's `<!-- conport-spec: doc-N -->` and any such anchor in
+the plan outside fences. Reject malformed, conflicting or ambiguous anchors.
+For each referenced number call `mcp__conport__get_document({ project, document_id: N, raw: true })`.
+Require `doc_type='spec'` and check the title and raw body against the design
+without anchors. Allow only identifiable amendments to that same design. A
+matching number alone cannot confirm the pair. Never probe with `update_document`.
 
-Search the body for `<!--\s*conport-spec:\s*doc-(\d+)\s*-->`.
+For a spec-only import skip the epic and plan checks. For a plan with an
+anchored spec look up its epics as in step 4 now. Verify any
+`conport-epic` anchor with `get_task` (kind `epic`) and reconcile the IDs.
+For each candidate epic read
+`get_linked({ project, item_type: 'task', item_id: <epic_id>, relationship: 'clarifies', direction: 'incoming', after: 0 })`.
+For both directions follow `next_after` as `after` until null. Read each
+source document with `get_document` to identify specs. An existing spec must
+be the one verified above. If it lacks a matching file anchor, do not create
+a replacement. On an unreadable page or document, a different type at the
+anchor, conflicting evidence or unresolved identity, stop with the message
+in **Inputs** before any amendment, task or file edit. Resolve a choice of
+epics before writing. When creating an epic, agree its milestone with the
+person under the project's roadmap rules.
 
-**Anchor found** (captures `<doc_id>`):
+**Verified anchor** (captures `<doc_id>`):
 - Strip all five anchor types from the body using:
   `<!--\s*conport-(spec|epic|task):\s*[a-z-]*\d+\s*-->\s*\n?|<!--\s*/?conport-(finish|contract)\s*-->\s*\n?`
-- Call:
+- Skip the update for unchanged content. For a confirmed amendment call
   ```
   mcp__conport__update_document({
     project, document_id: <doc_id>,
@@ -190,7 +249,8 @@ Search the body for `<!--\s*conport-spec:\s*doc-(\d+)\s*-->`.
   })
   ```
 
-**Anchor not found:**
+**No spec anchor.** A header naming a document without a matching anchor
+fails the pair check. Otherwise make this the first write.
 - Extract H1 (first line matching `^# (.+)$`) → use as `title`.
 - Strip anchors (no-op on first run, but safe).
 - Call:
@@ -199,18 +259,21 @@ Search the body for `<!--\s*conport-spec:\s*doc-(\d+)\s*-->`.
     project,
     title: <H1>,
     content: <stripped body>,
-    doc_type: 'spec'
+    doc_type: 'spec',
+    tags: ['awaiting-plan']
   })
   ```
-- Capture returned `id` → write `<!-- conport-spec: doc-<id> -->` into the file on its own line immediately after the H1 (Edit tool, append a newline after the title line and then the anchor line).
+- Capture the returned `id` as `<doc_id>`. Before writing an anchor or
+  working on the epic, read back `get_document({ project, document_id: <doc_id>, raw: true })`
+  and check type `spec` and the design as above. Stop on failure.
 
-Verify the response echo: returned id is a positive integer, `summary` is present. On mismatch, retry once.
+Keep the verified number on its own line immediately after the design's H1
+as `<!-- conport-spec: doc-<id> -->`. Reuse an existing anchor on every retry.
 
 ### 3. Ask about plan import
 
-If `<plan_path>` does not exist on disk: skip to step 5 with no question.
-
-Otherwise: `AskUserQuestion`: "Import epic + tasks from `<plan_path>`?" (yes / no). On `no`, skip to step 5.
+Ask "Import epic + tasks from `<plan_path>`?" On `no` report just the
+verified spec (step 6).
 
 ### 4. Import plan as epic + tasks
 
@@ -233,7 +296,8 @@ which the execution contract (step 4.5) describes.
 - **Epic description:** one or two sentences summarising the plan, plus a reference `See spec: doc-<doc_id>. Full plan: <plan_path>.`
 - **Subtask description:** one short sentence summarising the task's goal (derived from the H3 heading or the `**Files:**` block), plus optionally `See plan §Task N`.
 
-The full plan body lives in the spec doc (`add_document.content` cap is 50 000 chars — comfortable for typical plans). ConPort tasks intentionally carry only short metadata; the source of truth is the markdown file.
+Keep the full plan in git. There is no plan document,
+plan number, `derived_from` link or “Plan:” row for this file on the spec.
 
 **Epic:**
 
@@ -261,12 +325,14 @@ Search for `<!--\s*conport-epic:\s*(\d+)\s*-->` outside fenced code blocks (see 
 - Anchor not found, and the spec already clarifies an epic — one made with its spec before
   this flow, by the earlier chain (now the import of the plan creates the epic), so look before
   creating:
-  `mcp__conport__get_linked({ project, item_type: 'doc', item_id: <doc_id>, relationship: 'clarifies', direction: 'outgoing' })`.
+  `mcp__conport__get_linked({ project, item_type: 'doc', item_id: <doc_id>, relationship: 'clarifies', direction: 'outgoing', after: 0 })`.
+  Use the complete result from step 2 for an existing spec. For a newly
+  created spec read all pages now, following `next_after` until null.
   A link whose target is a task of `kind='epic'` (`mcp__conport__get_task`) names the plan's
   epic: write `<!-- conport-epic: <id> -->` on a new line immediately after the H1 and take
   that id as `<epic_id>` — never a second epic; its title and description stay as they are,
   and no `Full plan: <plan_path>` is added to them.
-  Several such epics: ask the user which one takes the plan.
+  For several such epics use the choice confirmed in step 2.
 
 - Anchor not found, and the spec has no epic:
   - Extract H1.
@@ -277,6 +343,7 @@ Search for `<!--\s*conport-epic:\s*(\d+)\s*-->` outside fenced code blocks (see 
       title: <H1>,
       description: <short summary, ending with `See spec: doc-<doc_id>. Full plan: <plan_path>.`>,
       kind: 'epic',
+      milestone_id: <chosen milestone id>,
       priority: 3
     })
     ```
@@ -337,6 +404,8 @@ For each block:
 Within the block, search for `<!--\s*conport-task:\s*(\d+)\s*-->` (outside fenced code blocks).
 
 - Anchor found (captures `<task_id>`):
+  Reuse the task. Read its description with `get_task` and preserve any
+  approved `Why not a fix round:` reason at the start of the short summary.
   ```
   mcp__conport__update_task({
     project, task_id: <task_id>,
@@ -364,14 +433,6 @@ Within the block, search for `<!--\s*conport-task:\s*(\d+)\s*-->` (outside fence
   ```
   Then write `<!-- conport-task: <id> -->` on a new line immediately after the `### Task N: <title>` heading in the file.
 
-  The Final review task becomes ready only when the rest of the plan is closed: once every
-  block has its task, it requires each other task of the plan —
-  `mcp__conport__add_task_dep({ project, task_id: <Final review id>, depends_on_task_id: <id>, dependency_type: 'requires' })`
-  for each task this run created (every one of them on the first import), so a section added
-  later gets the same dependency when it is imported. A dependency that already exists is
-  skipped: the server refuses a second one, and a re-import is not a failure. Waves, the
-  agenda and the routine read dependencies, so nobody takes it early.
-
   A block without an anchor in an epic whose plan has started is a new task in an epic that
   has a plan: the exception of the conport skill, only for new work the goal needs that no
   plan task and no fix round can hold — a finding is a fix round, never a new section. Its
@@ -381,6 +442,15 @@ Within the block, search for `<!--\s*conport-task:\s*(\d+)\s*-->` (outside fence
   When the person says no, no task is filed and no anchor is written: take the section out of
   the plan; the work is a fix round of the task it came from, or goes to the tails epic of
   the release when it is outside the epic's goal.
+
+**After both paths.** Once every block has its task, make Final review
+require every other task of the plan. If the plan has that section, call
+`mcp__conport__add_task_dep({ project, task_id: <Final review id>, depends_on_task_id: <id>, dependency_type: 'requires' })`
+for each task this run created (every one of them on the first import)
+except Final review itself. Add any missing dependencies on anchored tasks
+too, including a task filed before re-import under the execution contract.
+A dependency that already exists is skipped. This keeps Final review from
+becoming ready while any other task is open.
 
 Verify each response echo (id positive, kind matches).
 
@@ -473,8 +543,9 @@ written between the preceding content and the heading — a file that already en
 blank lines otherwise makes the separator unreproducible, and every re-import grows or eats
 a line, so the write is no longer a no-op.
 
-**Contract block — the duplicate carrier.** Written into the plan's `## Global
-Constraints` section, wrapped in the paired delimiter anchor:
+**Contract block.** Fill the shared template below, then apply the file-plan
+substitution and the roots rule before writing the block to `## Global
+Constraints`. Repeat both steps on every re-import.
 
 ```markdown
 <!-- conport-contract -->
@@ -542,6 +613,26 @@ Constraints` section, wrapped in the paired delimiter anchor:
 <!-- /conport-contract -->
 ```
 
+**Plans in git.** In the filled template's “A new task” item, keep the
+approval rule through “After the yes:”. Replace the rest of that item with
+the following lines. Fill in the epic number and the original pair's paths.
+Leave the task number for the controller to fill from the `add_task` reply.
+
+~~~markdown
+  Call add_task(project=<project>, parent_task_id=<epic_id>, title=<title>,
+  description=<approved description>) with the agreed kind and root. Once it
+  succeeds, add a section in `<plan_path>` with the next free number
+  before Final review (or before the terminal block if there is no Final
+  review). Keep existing section numbers. Put `<!-- conport-task: <task id> -->`
+  directly under the heading using the returned task number. On retry reuse
+  that task and its section. Run `superpowers-conport` in `import` mode with
+  the same `<plan_path>` and `<spec_path>` to refresh the contract and add
+  the Final review dependency if applicable. Keep the plan in git.
+~~~
+
+The bridge never pulls or imports a CLI plan for this edit. The CLI uses
+the shared template unchanged for plans stored as documents.
+
 **The roots of the plan.** When the task sections name two roots or more by their `**Root:**`
 lines (step 4) — sorted by name, `none` not counted — the contract carries one more item, right
 under the line `- Project <project> · Epic task-<epic_id> · Spec doc-<doc_id>.`, in the words
@@ -555,10 +646,8 @@ under the line `- Project <project> · Epic task-<epic_id> · Spec doc-<doc_id>.
 ~~~
 
 One `(<root>, epic-<epic_id>, its base)` per root; `backend` and `web` stand for the roots of the
-plan. The item goes in only with two roots or more: with one root or none the contract is the
-block above as it stands. The item is not part of the template above — that block is the text
-`plan pull` shares word for word —, so it is inserted into the plan's contract after the
-template is filled in, and a re-import replaces it with the rest of the block.
+plan. The item goes in only with two roots or more. The item is not part of the template above.
+Insert it after the file-plan substitution. With one root or none skip only the roots item.
 
 Block boundaries for replacement: **the paired anchor, and nothing else.** In the masked
 view, find `<!-- conport-contract -->` and the first `<!-- /conport-contract -->` after it,
@@ -604,9 +693,9 @@ or written after this — gets the section at EOF.
 
 Both blocks are written with the Edit tool.
 
-### 5. Link spec ↔ epic
+### 5. Link spec → epic
 
-If both `doc_id` and `epic_id` exist (whether created or updated this run):
+With both `doc_id` and `epic_id` verified, add the link only if missing.
 
 ```
 mcp__conport__link_items({
@@ -617,18 +706,19 @@ mcp__conport__link_items({
 })
 ```
 
-Note: `source_type` is `'doc'`, not `'document'` — the link_items enum uses the short form.
-
-Backend dedups, so re-runs are no-ops.
+Once the tasks and anchors are in place and the link is confirmed, read
+the spec again with `get_document`. If its tags include
+`awaiting-plan`, call `update_document({ project, document_id: <doc_id>, tags: <all current tags except awaiting-plan> })`
+without a body. On retry keep the same spec, epic and task numbers.
 
 ### 6. Report
 
-Print one line per outcome:
+Print only applicable lines. Mark reused records as `reused`.
 
 ```
 [superpowers-conport]
-  spec: doc-<N>   (created|updated)
-  epic: task-<M>  (created|updated)
+  spec: doc-<N>   (created|updated|reused)
+  epic: task-<M>  (created|updated|reused)
   tasks: <X> created, <Y> updated
   link: doc-<N> --clarifies--> task-<M>
 ```
@@ -647,10 +737,11 @@ the worst kind of disagreement.
 
 The inputs are the ones named in `## Inputs` — `<plan_path>` and the paired `*-design.md`
 it derives from; with the input on the pulled route, the overlay on or off, the pulled plan
-file and its sidecar instead (see `## Overlay mode`). `project` is resolved exactly as in step 1: `init` on the name of
-the project's settings, which here is a lookup only — `finish` never creates a project, and never asks to.
+file and its sidecar instead (see `## Overlay mode`). Reuse the verified session
+context from step 1. On the pulled route check the local sidecar first.
+`finish` never initializes a session or creates a project.
 
-**No such project.** When `init` reports the project does not exist there is no
+**No such project.** When session startup reported `project_not_found` there is no
 `project`, so there is no listing, no children and no subject to audit. That is RELEASE
 BLOCKED on the same grounds as a missing epic anchor: the audit found nothing, which is
 never read as "nothing left to close". It prints the no-epic-anchor report (see
@@ -660,20 +751,20 @@ never read as "nothing left to close". It prints the no-epic-anchor report (see
   проект <name> в ConPort не найден — план не импортирован
 ```
 
-— and the same single prescription: run the bridge in `import` mode on this plan, which is
-where the question of creating the project is asked, then re-run `finish`. With the overlay on
+— and the same single prescription. Once the project exists, run the bridge
+in `import` mode on this plan, then re-run `finish`. With the overlay on
 and the input on the anchor route, the bridge's import writes nothing and asks nothing, so
 the prescription is the CLI command itself:
 
 ```
-  Сделай сейчас: npx -y conport@^0.17.0 plan import <plan_path> --spec doc-N --milestone <id>, затем повтори finish на выгруженном файле.
+  Сделай сейчас: npx -y conport@^0.21.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле.
 ```
 
 On the pulled route the order is fixed: the sidecar is read first, and with no usable
 sidecar the no-sidecar report is printed and no project is looked up. With a usable sidecar
 the pulled file already came from a project — the one the sidecar names in `project` — so
-the import is not the answer. When `init` finds no project, or finds one whose handle is
-not the sidecar's `project`, the audit would list the epic in the
+the import is not the answer. When session startup reported `project_not_found`
+or the session's verified handle differs from the sidecar's `project`, the audit would list the epic in the
 wrong place. The sidecar's project is compared with the project of the settings — the name
 step 1 took from `project_name` of `.conport.json`, `.conport.local.json` or the variable —
 never with the variable alone. The report names both in place of the anchor line —
@@ -682,13 +773,14 @@ never with the variable alone. The report names both in place of the anchor line
   проект в <plan_path>.conport.json: <sidecar project>; проект настроек: <name> (<source>) — <не найден | другой проект>
 ```
 
-— where `<name>` and `<source>` are the name and its source from step 1, and its single
-prescription is to make the sidecar's `project` the project of the settings and re-run
-`finish`. `<settings file>` is `.conport.local.json` when the name came from it, else
-`.conport.json`:
+— where `<name>` and `<source>` come from step 1. Use `.conport.local.json`
+for `<settings file>` when the name came from it, otherwise `.conport.json`.
+Changing `project_name` leaves the current session's context unchanged.
+Tell the user to open a new session for the sidecar's project after updating
+the setting and repeat `finish` there.
 
 ```
-  Сделай сейчас: укажи <sidecar project> в project_name файла <settings file>, затем повтори finish.
+  Сделай сейчас: укажи <sidecar project> в project_name файла <settings file>, открой новую сессию для <sidecar project> и в ней повтори finish.
 ```
 
 1. `<plan_path>` anchors → `epic_id` (`conport-epic`), the per-task ids (`conport-task`),
@@ -840,7 +932,7 @@ if there were any, routed by the rule above.
 ```
 
 **Open children name their assignee.** In a shared team each row of `list_tasks` carries
-`assignee`, and `init` gives the caller as `me`. An open child another person leads is
+`assignee`, and the session context gives the caller as `me`. An open child another person leads is
 printed with `— ведёт <name>` (the email, else the handle) and answered by its own item:
 that person finishes it, and the prescription never tells the agent to take it or pass
 `take_over` — only the user's word does. Your own and free children are printed without a
@@ -865,8 +957,8 @@ the missing-tasks item names the CLI instead of the bridge's import (see
 `## Overlay mode`):
 
 ```
-    1. npx -y conport@^0.17.0 plan import <plan_path> --epic <M>, затем
-       npx -y conport@^0.17.0 plan pull <M>, затем повтори finish на выгруженном файле
+    1. npx -y conport@^0.21.0 plan import <plan_path> --epic <M> -p <project> [--team-id <team>], затем
+       npx -y conport@^0.21.0 plan pull <M> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле
 ```
 
 **The fix-round item prescribes finishing the round and nothing else.** An item that also
@@ -904,7 +996,7 @@ With the overlay on, the prescription line is the CLI command instead of the bri
 which writes nothing then:
 
 ```
-  Сделай сейчас: npx -y conport@^0.17.0 plan import <plan_path> --spec doc-N --milestone <id>, затем повтори finish на выгруженном файле.
+  Сделай сейчас: npx -y conport@^0.21.0 plan import <plan_path> --spec doc-N --milestone <id> -p <project> [--team-id <team>], затем повтори finish на выгруженном файле.
 ```
 
 `doc-N` is the spec's document — the plan's paired design file's `conport-spec` anchor when it
@@ -922,7 +1014,7 @@ header line is omitted. The reason line names the case actually found, one of th
 [superpowers-conport finish]
   план: <plan_path> — RELEASE BLOCKED
   файл <plan_path>.conport.json <не найден | не читается | без epic_id> — план не выгружен из ConPort
-  Сделай сейчас: npx -y conport@^0.17.0 plan pull <target>, затем повтори finish на выгруженном файле.
+  Сделай сейчас: npx -y conport@^0.21.0 plan pull <target>, затем повтори finish на выгруженном файле.
 ```
 
 `<target>` is filled from the first source that has it:
@@ -1019,7 +1111,8 @@ actually checked:
 
 After every `add_document` / `update_document` / `add_task` / `update_task` call, confirm:
 - Response `id` is a positive integer.
-- `kind` echo on tasks matches what was requested (`'epic'` or `'task'`).
+- `kind` echo on tasks matches what was requested (`'epic'`, `'bug'` or `'task'`).
 - `summary` is present.
 
-On mismatch, re-issue the single call with field re-stated. If second attempt also drifts, abort and surface the discrepancy to the user verbatim (see post-write verification rules in the parent `conport` skill).
+On mismatch stop and surface the discrepancy. Reconcile any uncertain write
+before retrying, so a missing echo never creates a duplicate.

@@ -49,9 +49,68 @@ Last 48h
 
 ## Variants
 
-- "Give me the status of epic #N" → add `parent_task_id: N`
-  (the epic's number) to `list_tasks`, skip global activity.
+- "Give me the status of epic #N" → `conport epic show N [--json]` (see below).
 - "What is on my plate?" → `list_tasks` with `assignee: "me"`.
 - "What is free to take?" → `list_tasks` with `assignee: "none"`.
 - "What changed since Monday?" → `recent_activity` with a wider window.
 - "Just the numbers" → use the `stats` from `init` and stop there.
+
+## Check one epic
+
+Use the epic's number or `task-N`, even for a closed epic.
+`conport epic show N` shows every direct child, including snoozed tasks,
+bugs and closed work. This shared team has three open children out of four.
+In the sample output, `<N>` stands for the epic number and `<A>` through
+`<D>` stand for the children's numbers in ascending order.
+
+```text
+prk7m2qx9d task-<N> Импорт | IN_PROGRESS | open 3/4 | ready no
+task-<A> Чтение | DONE | round 1 | verdict approve | assignee - | next none
+task-<B> Проверка | IN_PROGRESS | round 2 | verdict - | assignee - | next fix
+task-<C> Запись | REVIEW | round 1 | verdict - | assignee - | next review
+task-<D> Сводка | TODO | round 1 | verdict - | assignee ann@example.org | next wait_assignee
+```
+
+Read `next` as one suggested step per child. Task B needs fixes requested
+in round 1. Its new round has no verdict yet. Task C needs an independent
+review of the latest work. Check the journal and existing assignments
+before sending anyone more work.
+
+Task D belongs to Ann. `wait_assignee` means coordinate with her or the
+owner. Leave the task and its acceptance to the assignee. This also applies
+when the assignee has left or you cannot confirm the assignment is yours.
+In a shared team, `assignee` shows email when available, otherwise the
+handle. A dash means unassigned. A Private Team omits `assignee` entirely.
+
+For the same result as one object, run `conport epic show N --json`.
+This JSON example uses 7 for N and 8 through 11 for A through D.
+
+```json
+{
+  "project": "prk7m2qx9d",
+  "epic": {
+    "id": 7,
+    "title": "Импорт",
+    "status": "IN_PROGRESS",
+    "progress": {"open": 3, "total": 4},
+    "ready": false
+  },
+  "tasks": [
+    {"id": 8, "title": "Чтение", "status": "DONE", "review_round": 1, "verdict": "approve", "assignee": null, "next": "none"},
+    {"id": 9, "title": "Проверка", "status": "IN_PROGRESS", "review_round": 2, "verdict": null, "assignee": null, "next": "fix"},
+    {"id": 10, "title": "Запись", "status": "REVIEW", "review_round": 1, "verdict": null, "assignee": null, "next": "review"},
+    {"id": 11, "title": "Сводка", "status": "TODO", "review_round": 1, "verdict": null, "assignee": {"handle": "usann2345a", "email": "ann@example.org", "former_member": false}, "next": "wait_assignee"}
+  ]
+}
+```
+
+**Readiness and integration are separate.** `ready yes` requires at least
+one child, all children DONE or CANCELLED, and a positive readiness marker
+linked to this epic in progress. The latest marker must be at least as
+recent as the last child update. A newer negative marker clears readiness.
+Here three children remain open, so the header says `ready no`.
+
+To confirm integration, find the separate progress entry linked to the
+epic, verify its merge commit on the target branch and read the check
+and push results there. That entry leaves the readiness marker unchanged.
+For a child's merge into the epic, read the child's `resolution`.
