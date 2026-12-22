@@ -100,7 +100,7 @@ the profile of what you run:
 |---|---|
 | Skill `conport` | `full` |
 | Skill `conport-routine` | `core,tasks,milestones,agenda,routine` |
-| Skill `conport-roadmap` | `tasks,milestones` |
+| Skill `conport-roadmap` | `tasks,milestones,agenda` |
 | Skill `superpowers-conport` | `core,projects,tasks,milestones,links` |
 | Hooks | `core,tasks,milestones` |
 

@@ -2,7 +2,7 @@
 name: conport-routine
 description: "Use when running one iteration of a periodic ConPort backlog cycle (daily/weekly routine) - fetch the agenda, reconcile stale work, do housekeeping, execute ready tasks per the configured autonomy level, and file a run digest. Requires the conport skill for base tool discipline."
 metadata:
-  version: 28.1.0
+  version: 28.2.0
 ---
 
 # ConPort Routine — Periodic Backlog Cycle
@@ -12,20 +12,17 @@ metadata:
 > policy-driven: the project's routine config decides how much you do — never
 > exceed it, never invent work.
 
-This skill is a parameterized runbook for a single run of a project's periodic
-backlog cycle. Base ConPort discipline (init, IN_PROGRESS gate, resolution on
-close, post-write verification, cross-reference grammar) comes from the
-**conport** skill — it applies throughout; this skill only adds the cycle
-structure on top.
+Use the **conport** skill throughout for init, the IN_PROGRESS gate, resolution
+on close, post-write verification and cross-reference grammar. This runbook
+adds one cycle under the project's policy.
 
-(Live docs → `projects/routines` at **https://conport.app** — the reference form of this runbook and its server surface.)
+Before selecting tasks, read `references/routines.md` or its
+[published copy](https://conport.app/docs/projects/skills/conport-routine/references/routines.md)
+(also at `projects/routines`).
 
 ### MCP Prefix
 
-| Environment | Prefix |
-|-------------|--------|
-| **Claude Code CLI** | `mcp__conport__` |
-| **Claude.ai Chat** | `mcp__claude_ai_conport__` |
+See [MCP Prefix](https://conport.app/docs/projects/skills/conport/start.md#mcp-prefix) in **conport**.
 
 ---
 

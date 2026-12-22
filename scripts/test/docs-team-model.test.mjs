@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, dirname, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readSection, resolveTopic } from './support/skill-routes.mjs'
 
 const PLUGIN = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 // A path inside the plugin with `/` between its parts on every platform, as the tests name it.
@@ -117,14 +118,13 @@ test('no text derives the project name from the repository', () => {
 
 test('the skill names the new model', () => {
   const skill = text('skills/conport/SKILL.md')
-  for (const needle of [
-    'create_project',
-    'pers/',
-    'candidates',
-    'CONPORT_PROJECT_NAME',
-    '"project_name": "<project>"',
-  ]) {
-    assert.ok(skill.includes(needle), `skills/conport/SKILL.md does not contain ${needle}`)
+  const step = readSection(skill, 'Step 1: Determine the project name')
+  for (const needle of ['CONPORT_PROJECT_NAME', '"project_name": "<project>"']) {
+    assert.ok(step.includes(needle), needle)
+  }
+  const teams = readSection(text(teamPage), 'TEAMS — one key, every team')
+  for (const needle of ['create_project', 'pers/', 'candidates']) {
+    assert.ok(teams.includes(needle), needle)
   }
 })
 
@@ -154,12 +154,14 @@ test('every example handle is the made-up one', () => {
 })
 
 const NAME_SECTION = /Project name \(required\)/
+const teamPage = 'skills/conport/' + resolveTopic(text('skills/conport/SKILL.md'), 'TEAMS').path
+const bridgeImport = 'skills/superpowers-conport/' + resolveTopic(text('skills/superpowers-conport/SKILL.md'), 'import').path
 const REWRITTEN = [
   ['skills/conport/SKILL.md', /^Step 1: Determine the project name$/],
   // The team section holds the refusals, the action table and the transfer.
-  ['skills/conport/SKILL.md', /^TEAMS\b/],
+  [teamPage, /^TEAMS\b/],
   ['skills/conport-routine/SKILL.md', /^TEAM CONTEXT$/],
-  ['skills/superpowers-conport/SKILL.md', /^1\. Resolve ConPort project$/],
+  [bridgeImport, /^1\. Resolve ConPort project$/],
   ['INSTALL.md', NAME_SECTION],
   ['docs/install/claude-code.md', NAME_SECTION],
   ['docs/install/cursor.md', NAME_SECTION],
@@ -197,7 +199,7 @@ test('the Claude.ai guide has the user name the project and create it explicitly
 })
 
 test('the superpowers bridge takes the project from the settings and creates nothing on its own', () => {
-  const resolve = section('skills/superpowers-conport/SKILL.md', /^1\. Resolve ConPort project$/)
+  const resolve = section(bridgeImport, /^1\. Resolve ConPort project$/)
   for (const needle of ['`.conport.json`', 'project_name', 'project_not_found', 'create_project', 'candidates']) {
     assert.ok(resolve.includes(needle), `the section does not contain ${needle}`)
   }

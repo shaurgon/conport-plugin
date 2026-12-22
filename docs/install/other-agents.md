@@ -1,9 +1,8 @@
 # Other agents (`npx skills add`)
 
 Shell-capable harnesses — Codex, Copilot, Gemini, and others — use ConPort
-through two pieces: the portable **`conport` skill** (the always-on discipline)
-plus the **`conport` CLI** (the ConPort tools themselves). No MCP server is
-required for this tier; the CLI talks straight to the live API.
+through the portable **`conport`** and **`conport-roadmap`** skills and the
+**`conport` CLI**. The CLI talks straight to the live API without an MCP server.
 
 ## 1. Install the skill
 
@@ -24,6 +23,11 @@ your agent):
 ```bash
 npx skills add shaurgon/conport-plugin --skill conport --skill conport-roadmap -a codex
 ```
+
+Check that `conport/` and `conport-roadmap/` each contain `SKILL.md` and
+the complete `references/` directory. When updating, replace both folders
+in full. For `task-N`, open `conport` first, then `conport-roadmap` for task
+or release work.
 
 ## 2. Get an API key
 
@@ -83,12 +87,32 @@ add `--team-id k7m2qx9d`; the name itself never contains `/`.
 
 ## 3. Use the CLI
 
-The skill drives the agent; the `conport` CLI is how the agent actually
-reads and writes ConPort.
+With the CLI alone there is no MCP prefix or `init` call. At session start
+and after context loss (including compaction or clearing), resolve the
+project again and read onboarding first. Substitute the project handle or
+name for `<project>`. If `offer` is true and a person is present, follow
+the skill's onboarding instructions before continuing.
 
 ```bash
-# Browse the live docs (keyless — also verifies connectivity)
-npx -y conport@^0.17.0 docs
+conport api arch onboarding --project <project>
+conport api __schema
+conport api tasks list --project <project>
+```
+
+If a reference is missing, read its published copy before acting. Replace
+`<topic>` with the page name without `.md`. If neither copy is available,
+ask for the text and defer the write that needs it.
+
+```bash
+conport docs projects/skills/conport/references/<topic>
+conport docs projects/skills/conport-roadmap/references/red-flags
+```
+
+Without a global install, use `npx -y conport@^0.17.0` for `conport`.
+
+```bash
+# First read, including after a reset
+npx -y conport@^0.17.0 api arch onboarding --project <project>
 
 # Discover every resource and operation from the live OpenAPI spec
 npx -y conport@^0.17.0 api __schema
@@ -96,6 +120,9 @@ npx -y conport@^0.17.0 api __schema
 # Call any operation: conport api <resource> <operation> [--flags]
 npx -y conport@^0.17.0 api tasks list --project <project_name from .conport.json>
 npx -y conport@^0.17.0 api search create --query "auth flow"
+
+# Browse the live docs (keyless — also verifies connectivity)
+npx -y conport@^0.17.0 docs
 ```
 
 `npx -y conport@^0.17.0 docs` works without a key and confirms the CLI can
@@ -114,6 +141,10 @@ hosted server rather than using the CLI:
 url:  https://api.conport.app/mcp/
 auth: Bearer ${CONPORT_API_KEY}
 ```
+
+Choose `init` by name on the connected ConPort server at session start and
+after context loss. A server named `conport` may show `mcp__conport__init`.
+Use the prefix your client shows.
 
 The exact config shape depends on your harness — see its MCP docs. The Cursor
 guide ([cursor.md](./cursor.md)) is a concrete worked example of the

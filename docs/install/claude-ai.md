@@ -35,8 +35,13 @@ Download the prebuilt skill zips:
 - https://github.com/shaurgon/conport-plugin/releases/download/skills-latest/conport-roadmap-skill.zip
   — the roadmap rules the `conport` skill sends the agent to
 
-Each zip has the skill's folder with its `SKILL.md` (and, for `conport`, the
-`references/` subdirectory), exactly what Claude.ai expects.
+Upload both archives intact. Each contains the skill's `SKILL.md` and its
+complete `references/` directory.
+
+- `conport-skill.zip` includes `conport/references/` with `command_list.md`
+  and all five `tools-*.md` group pages.
+- `conport-roadmap-skill.zip` includes `conport-roadmap/references/` with
+  `red-flags.md` and `roadmap.md`.
 
 Upload each in Claude.ai:
 
@@ -71,7 +76,10 @@ that works in the repository. See the
 
 - **Skills**: **Customize → Skills** lists `conport` and
   `conport-roadmap` as enabled.
-- **Connector**: **Customize → Connectors** shows `ConPort` connected. In a new chat ask Claude to call the ConPort `init` tool with your
+- **Connector**: **Customize → Connectors** shows `ConPort` connected.
+  Choose `init` by name on that connector. For example, it may appear as
+  `mcp__claude_ai_conport__init`. Use the prefix your client shows.
+  In a new chat ask Claude to call the ConPort `init` tool with your
   project name. `init` only finds a project, it never creates one: for a
   project that does not exist yet it answers `project_not_found`. Ask Claude
   to call `create_project` with the same name, then `init` again; the answer

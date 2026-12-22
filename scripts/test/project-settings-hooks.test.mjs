@@ -6,6 +6,7 @@
 // script in a child process, in a temporary folder outside this repository,
 // against a local stand-in for the ConPort REST API.
 import { test } from 'node:test'
+import { readSection, resolveTopic } from './support/skill-routes.mjs'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
@@ -22,6 +23,7 @@ const MOVE_DOC = 'https://conport.app/docs/projects/project-settings.md'
 const { findOldPlaces, oldSettingsLine } = createRequire(import.meta.url)('../old-settings.js')
 const { RETIRED_PROJECT_ID } = createRequire(import.meta.url)('../_common.js')
 const { TOOL_LINE_HEADS } = createRequire(import.meta.url)('../tool-setup.js')
+const RESTORE = 'ConPort: load the conport skill, then call ConPort init before responding.'
 
 // A path as a word of a command and of a refusal: the hook reads commands by
 // shell rules, where `\` escapes, and quotes a refusal path that holds one —
@@ -158,7 +160,7 @@ test('session start names the root after the project line', () => withSession(as
   const dir = repo({ '.conport.json': '{"project_name": "prk7m2qx9d", "root": "backend"}' })
   const lines = 'ConPort project: prk7m2qx9d (from .conport.json)\nConPort root: prk7m2qx9d:backend (from .conport.json)'
   assert.deepEqual(told(await start(ctx, dir)), { user: lines, agent: lines })
-  assert.deepEqual(told(await start(ctx, dir, { source: 'compact' })), { user: null, agent: lines })
+  assert.deepEqual(told(await start(ctx, dir, { source: 'compact' })), { user: null, agent: `${lines}\n${RESTORE}` })
 
   const named = repo({
     '.conport.json': '{"project_name": "shared-proj", "root": "web", "units": 3}',
@@ -172,13 +174,27 @@ test('session start names the root after the project line', () => withSession(as
     'project_name from .conport.local.json (mine) overrides .conport.json (shared-proj)',
   ].join('\n')
   assert.deepEqual(told(await start(ctx, named, { session: 's2' })), { user: namedLines, agent: namedLines })
+  const [project, root, ...settings] = namedLines.split('\n')
+  assert.deepEqual(told(await start(ctx, named, { session: 's2', source: 'clear' })), {
+    user: null, agent: [project, root, RESTORE, ...settings].join('\n'),
+  })
+  assert.equal((await prompt(ctx, named, 's2')).out, '')
+  assert.deepEqual(ctx.api.requests, [
+    '/api/v1/hooks/conventions?project=prk7m2qx9d', '/api/v1/hooks/conventions?project=prk7m2qx9d',
+    '/api/v1/hooks/conventions?project=mine', '/api/v1/hooks/conventions?project=mine',
+    '/api/v1/projects/mine/epic-tails',
+  ])
 }))
 
 test('a resumed session tells the agent only', () => withSession(async (ctx) => {
   const dir = repo({ '.conport.json': '{"project_name": "prk7m2qx9d", "units": 3}' })
   const lines = 'ConPort project: prk7m2qx9d (from .conport.json)\n.conport.json: units must be a list — fix it'
-  for (const source of ['resume', 'clear', 'compact']) {
-    assert.deepEqual(told(await start(ctx, dir, { source })), { user: null, agent: lines }, source)
+  assert.deepEqual(told(await start(ctx, dir, { source: 'resume' })), { user: null, agent: lines })
+  for (const source of ['clear', 'compact']) {
+    const [project, setting] = lines.split('\n')
+    assert.deepEqual(told(await start(ctx, dir, { source })), {
+      user: null, agent: [project, RESTORE, setting].join('\n'),
+    }, source)
   }
   for (const source of ['startup', undefined, 'other']) {
     assert.deepEqual(told(await start(ctx, dir, { source })), { user: lines, agent: lines }, String(source))
@@ -395,8 +411,12 @@ test('a failed git reads no old overlay flag', {
 // drifts from it tells the agent of a line nothing shows.
 test('the skill, its overlay reference and the plugin spec quote the hook line about CONPORT_PROJECT_ID word for word', () => {
   const opening = 'CONPORT_PROJECT_ID is no longer read — '
+  const dir = join(SCRIPTS, '..', 'skills', 'conport')
+  const start = readFileSync(join(dir, 'SKILL.md'), 'utf8')
+  const route = resolveTopic(start, 'CONPORT_PROJECT_ID')
+  assert.ok(readSection(start, 'Step 1: Determine the project name').includes(route.path))
   for (const file of [
-    join(SCRIPTS, '..', 'skills', 'conport', 'SKILL.md'),
+    join(dir, route.path),
     join(SCRIPTS, '..', 'skills', 'conport', 'references', 'superpowers-overlay.md'),
     join(REPO_ROOT, 'docs', 'conport-plugin-spec.md'),
   ]) {

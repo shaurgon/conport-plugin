@@ -86,15 +86,18 @@ Otherwise, install all four ConPort skills into Cursor with one command:
 npx skills add shaurgon/conport-plugin --skill conport --skill conport-routine --skill conport-roadmap --skill superpowers-conport -a cursor
 ```
 
+Keep all four skill folders intact, including `SKILL.md` and `references/` in each.
+
 ## Verify
 
 Restart Cursor. Under **Customize** in the sidebar the `conport` server should
 be turned on; it lists 89 tools. If it does not connect, read the MCP Logs in
-the Output panel. In Agent chat, ask:
+the Output panel. Choose `init` by name on the `conport` server. For example,
+it may appear as `mcp__conport__init`. Use the prefix your client shows for
+both tools. In Agent chat, ask:
 
-> Call `mcp__conport__init` with `project_name` from `.conport.json`. If it
-> answers `project_not_found`, call `mcp__conport__create_project` with the
-> same name and repeat `init`.
+> Call `init` with `project_name` from `.conport.json`. If it answers
+> `project_not_found`, call `create_project` with the same name and repeat `init`.
 
 `init` only finds a project, it never creates one, and the agent calls
 `create_project` only on your word — which this request gives it.
@@ -131,12 +134,10 @@ need to be replaced by hand.
 
 2. Pull the latest skills from this repo, or run the install command of
    *2. Skills* again.
-3. Replace the whole `skills/conport/` folder of your local copy (typically
-   under your Cursor skills directory or wherever you placed it on install),
-   `SKILL.md` together with `references/`: the skill sends the agent to the
-   procedures in `references/`, and a `SKILL.md` without the files it names
-   leaves the agent without them. The other ConPort skills are folders the
-   same way.
+3. Replace the whole `skills/conport/` folder and each of the other three
+   folders in full (`skills/conport-roadmap/`, `skills/conport-routine/` and
+   `skills/superpowers-conport/`). Keep `SKILL.md` together with `references/`
+   in every folder so the procedures match the installed skill.
 4. Restart Cursor.
 
 > The MCP server itself doesn't need updating from your side — that lives

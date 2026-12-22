@@ -319,9 +319,9 @@ creates).
 
    | ROLE | PROCEDURE | KIND | ACTION |
    |---|---|---|---|
-   | implementer | implementer | report | Выполни бриф, перечисли изменения и проверки, укажи ветку и полный HEAD. |
-   | reviewer | reviewer | review | Прочитай запись №`<W>`. Проверь в корне `<ROOT>` только `<FROM>..<TO>`. Запиши проверенный HEAD, номер брифа и вердикт approve или changes_requested с обоснованием. |
-   | fixer | implementer | fix | Прочитай ревью №`<V>`. Исправь каждую находку, опиши проверку каждой правки и укажи новый полный HEAD. |
+   | implementer | implementer | report | “Выполни бриф, перечисли изменения и проверки, укажи ветку и полный HEAD.” |
+   | reviewer | reviewer | review | “Прочитай запись №`<W>`. Проверь в корне `<ROOT>` только `<FROM>..<TO>`. Запиши проверенный HEAD, номер брифа и вердикт approve или changes_requested с обоснованием.” |
+   | fixer | implementer | fix | “Прочитай ревью №`<V>`. Исправь каждую находку, опиши проверку каждой правки и укажи новый полный HEAD.” |
 
    For the second report before first review replace ACTION with
    `Опиши результат переноса ветки, состав изменений и новый полный HEAD.`

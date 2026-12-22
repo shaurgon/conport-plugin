@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname, resolve, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isolatedEnv } from './support/isolated.mjs'
+import { bridgeTopic, readSection, resolveTopic } from './support/skill-routes.mjs'
 import { overlayNotice, SHOWN_BYTES, START_CONTEXT_BUDGET } from './support/overlay-notice.mjs'
 
 const SCRIPTS = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -235,7 +236,7 @@ async function startApi() {
 function runSessionStart({ stdin, cwd, env = {}, scripts = SCRIPTS }) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [join(scripts, 'session-start.js')], {
-      cwd, env: cleanEnv(env),
+      cwd, env: cleanEnv({ CONPORT_URL: 'http://127.0.0.1:9', ...env }),
     })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
@@ -336,8 +337,7 @@ test('an idea task comes before the design, the spec closes it with awaiting-pla
 
 test('the skill and the bridge follow the same cycle', () => {
   const oneLine = (text) => text.replace(/\s+/g, ' ')
-  const skill = readFileSync(join(SCRIPTS, '..', 'skills', 'conport', 'SKILL.md'), 'utf8')
-  const planning = skill.slice(skill.indexOf('### Planning'), skill.indexOf('### Execution'))
+  const planning = readSection(conportTopic('Planning'), 'Planning')
   const row = (re) => {
     const found = planning.split('\n').filter((l) => l.startsWith('|') && re.test(l))
     assert.equal(found.length, 1, `one Planning row matches ${re}, got ${found.length}`)
@@ -356,20 +356,29 @@ test('the skill and the bridge follow the same cycle', () => {
 
   // Every `plan import` the bridge prescribes with the overlay on for a plan with a spec
   // names the milestone of the epic it creates.
-  const bridge = readFileSync(join(SCRIPTS, '..', 'skills', 'superpowers-conport', 'SKILL.md'), 'utf8')
-  const withSpec = bridge.match(/plan import <plan(?:_path)?> --spec doc-N[^`,\n]*/g) ?? []
-  assert.ok(withSpec.length >= 4, `expected the import answer and the finish prescriptions, got ${withSpec.length}`)
-  for (const cmd of withSpec) assert.match(cmd, / --milestone <id> -p <project> \[--team-id <team>\]$/, cmd)
-  assert.match(oneLine(bridge), /the import of the plan creates the epic/)
+  const dir = join(SCRIPTS, '..', 'skills', 'superpowers-conport')
+  let commands = 0
+  for (const name of readdirSync(dir, { recursive: true })) {
+    if (!name.endsWith('.md')) continue
+    const page = readFileSync(join(dir, name), 'utf8')
+    for (const [cmd] of page.matchAll(/plan import [^`,\n]+? --spec doc-N\b[^`,\n]*/g)) {
+      assert.match(cmd, / --milestone <id> -p <project> \[--team-id <team>\]$/, `${name}: ${cmd}`)
+      commands++
+    }
+  }
+  assert.ok(commands >= 4, `expected at least four plan import commands with a spec, found ${commands}`)
+  const overlay = readSection(bridgeTopic('Overlay mode'), 'Overlay mode')
+  assert.match(oneLine(overlay), /the import of the plan creates the epic/)
   // With the overlay off the bridge takes the epic the spec already has instead of a second one.
-  const epicStep = oneLine(bridge.slice(bridge.indexOf('### 4. Import plan as epic + tasks'), bridge.indexOf('**Tasks:**')))
+  const bridge = bridgeTopic('import')
+  const epicStep = oneLine(readSection(bridge, '4. Import plan as epic + tasks').split('**Tasks:**')[0])
   assert.match(epicStep, /get_linked\(\{ project, item_type: 'doc', item_id: <doc_id>, relationship: 'clarifies', direction: 'outgoing', after: 0 \}\)/)
   assert.match(epicStep, /never a second epic/)
   assert.match(epicStep, /title and description stay as they are/)
   // A re-import through the anchor never rewrites the epic the spec made, and still
   // refreshes the epic the bridge made. The sign is the bridge's own `Full plan:` line:
   // the `clarifies` link cannot be it, because step 5 links every epic, the bridge's included.
-  const step5 = oneLine(bridge.slice(bridge.indexOf('### 5. Link spec → epic'), bridge.indexOf('### 6.')))
+  const step5 = oneLine(readSection(bridge, '5. Link spec → epic'))
   assert.match(step5, /relationship: 'clarifies'/, 'step 5 links the spec to every epic')
   const anchorFound = epicStep.slice(epicStep.indexOf('- Anchor found'), epicStep.indexOf('- Anchor not found'))
   assert.doesNotMatch(anchorFound, /get_linked/, 'the clarifies link step 5 writes cannot tell the spec epic from the bridge epic')
@@ -406,7 +415,7 @@ test('the rules and the skill name every agent type the plugin ships, the final 
   const oneLine = (text) => text.replace(/\s+/g, ' ')
   const rules = rulesText()
   const typeRule = oneLine(rules.slice(rules.indexOf('**The agent type.**'), rules.indexOf("**The subagent's answer**")))
-  const skill = readFileSync(join(SCRIPTS, '..', 'skills', 'conport', 'SKILL.md'), 'utf8')
+  const skill = conportTopic('Superpowers overlay')
   const from = skill.indexOf("**SDD's subagents**")
   const skillRule = oneLine(skill.slice(from, skill.indexOf('\n- **', from)))
   for (const [name, text] of [['the rules', typeRule], ['the skill', skillRule]]) {
@@ -436,8 +445,12 @@ test('every journal tool call of the rules names its project', () => {
 const oneLine = (text) => text.replace(/\s+/g, ' ')
 const AGENTS = join(SCRIPTS, '..', 'agents')
 const AGENTS_DOC = join(SCRIPTS, '..', 'docs', 'agents.md')
-const BRIDGE = join(SCRIPTS, '..', 'skills', 'superpowers-conport', 'SKILL.md')
-const SKILL = join(SCRIPTS, '..', 'skills', 'conport', 'SKILL.md')
+function conportTopic(signal) {
+  const dir = join(SCRIPTS, '..', 'skills', 'conport')
+  const start = readFileSync(join(dir, 'SKILL.md'), 'utf8')
+  const route = resolveTopic(start, signal)
+  return readSection(readFileSync(join(dir, route.path), 'utf8'), route.heading)
+}
 
 function overlayStep(n) {
   const flow = rulesText().split('## The flow')[1].split('\n## ')[0]
@@ -476,18 +489,25 @@ test('the lead passes result instructions in RULES for every Orca role', () => {
 })
 
 test('the lead checks unfinished Orca dispatches before reissuing work on resume', () => {
-  for (const text of [rulesText(), readFileSync(SKILL, 'utf8'), readFileSync(AGENTS_DOC, 'utf8')]) {
+  const epic = conportTopic('Epic in its own branch')
+  const checkRecovery = text => {
     const recovery = text.split('\n').find(line => line.includes('orca orchestration worker-list --run <run> --json --full'))
     assert.ok(recovery)
     assert.match(recovery, /open (Orca )?task without a new entry/)
     assert.match(recovery, /each unfinished dispatch read `orca orchestration brief --dispatch <id>` and match the preamble `<P> task-<N> · <ROLE> · brief <B> · round <R>`/)
     assert.match(recovery, /If no match or several, clarify with participants before dispatching again/)
-    assert.match(text, /An inline ENTRY is unconfirmed\. Investigate only\./)
+  }
+  checkRecovery(epic)
+  const unconfirmed = /An inline ENTRY is unconfirmed\. Investigate only\./
+  assert.match(conportTopic('dispatch'), unconfirmed)
+  for (const text of [rulesText(), readFileSync(AGENTS_DOC, 'utf8')]) {
+    checkRecovery(text)
+    assert.match(text, unconfirmed)
   }
 })
 
 test('the epic branch lives in every root of the epic', () => {
-  const skill = readFileSync(SKILL, 'utf8')
+  const skill = conportTopic('Epic in its own branch')
   const section = oneLine(skill.slice(skill.indexOf('**Epic in its own branch.**'), skill.indexOf('ConPort does not track git')))
   const rules = paragraph(rulesText(), '**An epic across roots.**')
   for (const [name, text, range] of [['the skill', section, '^0.17.0'], ['the rules', rules, '^0.21.0']]) {
@@ -520,8 +540,8 @@ test("the overlay hands a reviewer BASE and HEAD of the task's root", () => {
 })
 
 test('the bridge reads Root and the contract lists the roots', () => {
-  const bridge = readFileSync(BRIDGE, 'utf8')
-  const tasks = oneLine(bridge.slice(bridge.indexOf('**Tasks:**'), bridge.indexOf('### 4.5')))
+  const step = readSection(bridgeTopic('import'), '4. Import plan as epic + tasks')
+  const tasks = oneLine(step.split('**Tasks:**')[1])
   assert.match(tasks, /mcp__conport__project_roots\(\{ project \}\)/)
   assert.match(tasks, /the first line `\*\*Root:\*\* <root>` of the block outside fenced code, as `plan import` reads it \(the `conport-task` anchor may sit between it and the heading\)/)
   assert.doesNotMatch(tasks, /Root:\*\* <root>` right under the heading/, 'the bridge reads the line where plan import reads it')
@@ -545,7 +565,8 @@ test('the bridge reads Root and the contract lists the roots', () => {
     .replaceAll('\\n', '\n')
     .replaceAll('${e}', '<epic_id>')
     .replace('TUPLES', '(backend, epic-<epic_id>, its base), (web, epic-<epic_id>, its base)')
-  const contract = bridge.slice(bridge.indexOf('### 4.5 Write the execution contract'), bridge.indexOf('Block boundaries for replacement'))
+  const contract = readSection(bridgeTopic('step 4.5'), '4.5 Write the execution contract back into the plan')
+    .split('Block boundaries for replacement')[0]
   assert.ok(contract.includes(cliItem), `the bridge does not write the item of the roots plan pull writes:\n${cliItem}`)
   const rule = oneLine(contract.slice(contract.indexOf('**The roots of the plan.**')))
   assert.match(rule, /right under the line `- Project <project> · Epic task-<epic_id> · Spec doc-<doc_id>\.`/)
@@ -651,7 +672,7 @@ test('a missing rules file leaves the rules out and the session starting', () =>
   // The hook copied without the skill directory next to it.
   const scripts = join(tmp, 'plugin', 'scripts')
   mkdirSync(scripts, { recursive: true })
-  for (const f of ['session-start.js', '_common.js', 'project-config.js', 'old-settings.js', 'hook-time.js', 'tool-setup.js']) {
+  for (const f of ['session-start.js', 'session-restore.js', '_common.js', 'project-config.js', 'old-settings.js', 'hook-time.js', 'tool-setup.js']) {
     copyFileSync(join(SCRIPTS, f), join(scripts, f))
   }
   const { code, out } = await runSessionStart({ stdin: JSON.stringify({ cwd: main }), cwd: tmp, scripts })
@@ -775,6 +796,22 @@ test('startContext keeps the root line whole', () => {
   assert.equal(startContext({ project, root }), `${project}\n${root}`)
 })
 
+test('the restore command stays whole across a UTF-8 budget boundary', () => {
+  const project = 'ConPort project: prk7m2qx9d (from .conport.json)'
+  const root = 'ConPort root: prk7m2qx9d:backend (from .conport.json)'
+  const restore = 'ConPort: load the conport skill, then call ConPort init before responding.'
+  const notice = overlayNotice()
+  const head = [project, root, restore].join('\n')
+  const lines = ['настройки — ' + 'я'.repeat(100)]
+  const args = { project, root, restore, lines, notice }
+  const whole = `${head}\n${lines[0]}\n\n${notice}`
+  const cut = `${head}\n1 more ConPort settings line did not fit here: the user was shown them at the start of the session\n\n${notice}`
+  assert.equal(startContext(args, Buffer.byteLength(whole)), whole)
+  assert.equal(startContext(args, Buffer.byteLength(whole) - 1), cut)
+  assert.equal(startContext(args, 10), cut)
+  assert.equal(startContext({ project, root, restore, notice }, 10), `${head}\n\n${notice}`)
+})
+
 // A pile of settings lines with the overlay on: the agent's context keeps
 // within the budget with the project line first and the notice whole, and the
 // user is shown every line.
@@ -809,5 +846,21 @@ test('a pile of settings lines does not push the overlay notice past the budget'
   assert.equal(user.length, shown.length - 1 + Number(more[1]))
   // Without the budget the same lines would push the notice past what Claude Code shows.
   assert.ok(Buffer.byteLength(`${user.join('\n')}\n\n${overlayNotice()}`) > START_CONTEXT_BUDGET)
+
+  const compact = await runSessionStart({
+    stdin: JSON.stringify({ cwd: main, source: 'compact' }), cwd: tmp, env: { CONPORT_PROJECT_NAME: 'another-project-name' },
+  })
+  assert.equal(compact.code, 0)
+  const { systemMessage, hookSpecificOutput } = JSON.parse(compact.out)
+  assert.equal(systemMessage, undefined)
+  const restored = hookSpecificOutput.additionalContext
+  assert.ok(Buffer.byteLength(restored) <= START_CONTEXT_BUDGET)
+  assert.ok(restored.endsWith(`\n\n${overlayNotice()}`))
+  const [project, command, ...settings] = restored.split('\n\n')[0].split('\n')
+  assert.equal(project, user[0])
+  assert.equal(command, 'ConPort: load the conport skill, then call ConPort init before responding.')
+  const omitted = settings.pop().match(/^(\d+) more ConPort settings lines? did not fit here/)
+  assert.ok(omitted, restored)
+  assert.deepEqual(settings, user.slice(1, user.length - Number(omitted[1])))
 }))
 

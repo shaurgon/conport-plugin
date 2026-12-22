@@ -1,8 +1,8 @@
 ---
 name: conport-roadmap
-description: "Use when about to take a task into work, file an epic or a task, move a task between epics, call a task waiting, close an epic or a milestone, talk about a release, a version bump or a deploy, and before every report to the user with open tasks. The ConPort roadmap rules — milestones, the release point, the make-up of epics, work after a release, waiting on someone else's work. Requires the conport skill for base tool discipline."
+description: "Use when about to take a task into work, file an epic or a task, move a task between epics, call a task waiting, close an epic or a milestone, talk about a release, a version bump or a deploy, prepare or merge a branch for a milestone after a release point, restore milestone order after context loss, or before every report to the user with open tasks. Use the roadmap rules for the make-up of epics and for waiting on someone else's work. Requires the conport skill for base tool discipline. For task-N in a repository with .conport.json, open conport first, then conport-roadmap for task or release work."
 metadata:
-  version: 28.1.0
+  version: 28.2.0
 ---
 
 # ConPort Roadmap
@@ -43,8 +43,10 @@ which release.
   work). They stand after every release milestone, show their epics as a list,
   hold no release and are not part of the release order. Do not cancel or fold
   them.
-- A release milestone with epics stays open until the release actually
-  happened: "every epic is closed" does not close it (see *Release*).
+- Closing every epic alone never closes a release milestone. With versioned
+  units, close after the release. Without versioned units, close at the release
+  step before pushing main. In `resolution`, record what shipped and that no
+  units were versioned. Closure proves neither push nor deployment.
 
 ## What goes into milestones and epics
 
@@ -114,6 +116,27 @@ which release.
 
 ## Release
 
+### Merge condition
+
+Prepare work from a milestone after a release point on a separate branch. Merge it into the main branch only after the version bump of the release before it. If that release has no versioned units, closing its milestone at the release step before pushing the main branch counts as the bump.
+
+Check every earlier release point.
+
+### Release steps
+
+Before preparing work, read `references/roadmap.md`. If absent, use [this copy](https://conport.app/docs/projects/skills/conport-roadmap/references/roadmap.md).
+Read `list_milestones(include_closed=true)` in `sequence` order in each root
+before handoff and again before merging. After a move, use the new milestone
+position. Check the nearest preceding release and all earlier ones. Until
+each is confirmed, prepare only on a separate branch, even for a small epic.
+Consent to start later work never authorizes a merge. Respect Git permissions.
+Verify each bump from the changed versions, or the pre-push closure from the
+milestone's DONE resolution and the order of events.
+
+Waiting and backlog without a date are outside release order. No release point
+before the work means no extra restriction. Exclude the current release itself
+when integrating its own work.
+
 - The release is ready when the release milestone has no open children: every
   epic is closed, the Critical and Important findings of the final review are
   fixed, the checks are green.
@@ -146,10 +169,12 @@ which release.
 - After the push, the tails epic of the release is taken into work first,
   before any other milestone.
 - An epic does not bump a version: its changes go into the changelog of the
-  unit under `## Unreleased`. The version is bumped once, at the release step,
+  unit under `## Unreleased`. For versioned units, the version is
+  bumped once, at the release step,
   after every epic of the release milestone has merged — that bump is the
   freeze. Which units carry a version and how each is bumped follows the
-  project's own rules (its instructions and memory).
+  project's own rules (its instructions and memory). If none carry a version,
+  closing the milestone before pushing main freezes the release instead.
 - A spec and a plan say which units the release of the epic raises — "the
   release of this epic raises the CLI and the plugin" — and a spec or a plan
   names no version number. The release step picks the number of every unit,
@@ -159,10 +184,13 @@ which release.
   through a version range (`<package>@^X.Y.Z`) writes the range of the next
   release counted from the version the main branch has now; the release step
   brings it to the number it picks.
-- A release milestone closes only after the actual release, with the released
-  version of every unit it raised in the resolution (`update_milestone` with
-  `status='DONE'` and `resolution`). "Every epic is closed" is not yet a
-  release.
+- With versioned units, bump first and close the milestone only after the actual
+  release. Record the released version of every unit it raised in the resolution.
+  Without versioned units, close at the release step before pushing main.
+  Record in `resolution` what shipped and that no units were versioned.
+  Closure proves neither push nor deployment. In either case use
+  `update_milestone` with `status='DONE'` and `resolution`. Closing all epics
+  alone never clears the merge condition.
 - A server refusal `milestone_not_ready` or `epic_not_ready` is a
   prescription: close what it lists. Never cancel a milestone or an epic to get
   around it.
@@ -210,18 +238,11 @@ are *Work of a team* of the conport skill's backlog discipline reference.
 
 ## Red flags
 
-| Thought | What is actually true |
-|---|---|
-| "This acceptance is only possible after the deploy, let it hang in the epic for now" | The epic cannot close before the release, the release cannot happen before the epic closes. Move it out now. |
-| "I'll move the whole epic to the milestone after the release" | Its done tasks are the content of the release. Split it. |
-| "No code tails left, I'll remind the user about the bump" | The release milestone still has open children — say nothing about the bump and work. |
-| "The spec says the CLI ships as 0.14.0, so the epic sets that" | The number is not the spec's: the release step picks it after the merge into the main branch, from the versions there. The spec says only which units the release raises. |
-| "I'll do this task after the bump command" | Read its acceptance: most likely its branch or edit can be prepared now. |
-| "It waits for the sync to finish" | Not checked. `get_task`, the dependencies, the counterpart task. |
-| "I found that the number the user named does not fit" | Carry it out as written; the user already rejected that point or will decide it. |
-| "The milestone after the release stands before the release one, but that is how it turned out" | The milestone order is wrong — fix it with `update_milestone(sequence=…)`. |
-| "I'll make an ordinary milestone for the work and a release point after it" | The preferred shape is one release milestone with its epics. Two milestones only on the user's word. |
-| "The waiting epic spoils the release picture — I'll detach it or cancel the waiting milestone" | The waiting and backlog milestones are standing lists; their epics belong there. Leave them. |
-| "I'll attach the measurement to the release milestone, it is about this release" | Waiting work in a release milestone cannot close before the release. The waiting milestone only. |
-| "The epic is ready, here are N findings for the report" | A finding is fixed, not filed. Each one goes into a fix round — of its task, or of the epic's final-review task; one outside the epic's goal goes to the tails epic of the release. The epic is not ready, the work goes on. |
-| "This is after the release, I'll put it into the next milestone or the backlog" | A finding or a check right after the push — into the tails epic of the release, taken first after the push. Work that waits on someone else, a date or a measurement — the waiting milestone. |
+Read the installed reference for the topic. Without that file, open its published copy.
+If neither is available, request the text and defer the dependent write.
+Follow a current refusal first.
+
+| Signal | When to read | Installed file | Published copy |
+|---|---|---|---|
+| Red flags | Before sending the report | `references/red-flags.md` | [Red flags](https://conport.app/docs/projects/skills/conport-roadmap/references/red-flags.md) |
+| Release | Before choosing a milestone, preparing or merging work, or handling a refusal | `references/roadmap.md` | [Roadmap Milestones](https://conport.app/docs/projects/skills/conport-roadmap/references/roadmap.md) |

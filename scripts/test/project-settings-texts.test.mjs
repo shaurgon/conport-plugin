@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, dirname, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { bridgeTopic, readSection, resolveTopic } from './support/skill-routes.mjs'
 
 const PLUGIN = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 // A path inside the plugin with `/` between its parts on every platform, as the tests name it.
@@ -36,6 +37,8 @@ const SHIPPED = files(PLUGIN, (name) => name.endsWith('.md') && !name.endsWith('
   pluginPath(path),
 )
 
+const BRIDGE = SHIPPED.filter(name => name.startsWith('skills/superpowers-conport/'))
+
 const INSTALL_PAGES = [
   'INSTALL.md',
   'README.md',
@@ -52,7 +55,7 @@ const REWRITTEN = [
   'docs/agents.md',
   'docs/use-cases/claude-ai-advisor-mode.md',
   'skills/conport-routine/SKILL.md',
-  'skills/superpowers-conport/SKILL.md',
+  ...BRIDGE,
 ]
 
 test('no shipped text runs a recipe with $CONPORT_PROJECT_NAME', () => {
@@ -117,6 +120,47 @@ test('no install page sets the project in settings.local.json', () => {
 const BARE = /(^|[^\w>.-])\.conport\.json/
 const SETTINGS_WORDS = ['project_name', 'plugins.superpowers', 'units', '.conport.local.json']
 
+test('migration and rollback link to the original overlay file', () => {
+  const settings = text('skills/conport/' + resolveTopic(text('skills/conport/SKILL.md'), 'settings').path)
+  const heading = 'The old places are not read'
+  const old = readSection(settings, heading).replace(/\s+/g, ' ')
+  assert.ok(old.includes('The flag `conport.superpowers` of `.superpowers/config.json` is no longer read'))
+  const link = '[old overlay file](#' + heading.toLowerCase().replaceAll(' ', '-') + ')'
+  const when = readSection(settings, 'When to move')
+  assert.ok(when.includes('looks at the root:\n\n- no `.conport.json`'))
+  assert.ok(when.includes('the key `conport` in\n  the ' + link))
+  assert.ok(when.includes('[Steps](#steps)') && when.includes('[Remove the old places](#remove-the-old-places)'))
+  const steps = readSection(settings, 'Steps')
+  assert.ok(steps.includes('`conport.superpowers` from the ' + link))
+  assert.ok(steps.includes('in the ' + link + ' — the key `conport`'))
+  assert.ok(readSection(settings, 'Roll back').includes('the key `conport` back into the ' + link))
+  assert.doesNotMatch(settings, /The old flag is no longer read|Keep other settings intact/)
+})
+
+test('settings preserve the file schema and the migration steps', () => {
+  const settings = text('skills/conport/' + resolveTopic(text('skills/conport/SKILL.md'), 'settings').path)
+  const keys = readSection(settings, 'Keys')
+  const example = JSON.parse(keys.split('```json\n')[1].split('```')[0])
+  assert.deepEqual(example.arch.ignore, [
+    '**/fixtures/', { path: 'db/migrations/**', reason: 'SQL migrations are no entities of the model' },
+  ])
+  for (const key of ['$schema', 'project_name', 'plugins.superpowers', 'plugins.codegraph',
+    'arch.ignore', 'arch.git', 'units', 'root', 'roots']) {
+    assert.ok(keys.includes('| `' + key + '` |'), key)
+  }
+  const move = readSection(settings, 'Move settings to .conport.json')
+  assert.match(move, /shell and access to the repository/)
+  assert.match(move, /say that you have not run it/)
+  assert.match(move, /never with shell commands/)
+  assert.ok(move.includes('https://conport.app/docs/projects/project-settings.md'))
+  const steps = readSection(move, 'Steps').replace(/\s+/g, ' ')
+  assert.match(steps, /sources name different projects, ask the user; do not choose yourself/)
+  assert.match(steps, /`!\/` immediately followed by `\.conport\.json` on the same line/)
+  assert.match(steps, /Offer the user a commit;.*do not commit yourself/)
+  assert.match(readSection(settings, 'Remove the old places'), /ask the user whether to keep it on/)
+  assert.match(readSection(settings, 'Roll back'), /`git revert` the commit of the move/)
+})
+
 test('a plan sidecar is named <file>.conport.json', () => {
   // Anything glued to `.conport.json` is a placeholder of the plan's path; a
   // lone `<` opens a list of sources (`<.conport.json | … >`), not a path.
@@ -130,7 +174,7 @@ test('a plan sidecar is named <file>.conport.json', () => {
   // Where a text speaks of a sidecar, a bare `.conport.json` in the same
   // paragraph is the settings file, said so by one of its keys.
   const unclear = []
-  for (const name of ['README.md', 'docs/agents.md', 'skills/superpowers-conport/SKILL.md']) {
+  for (const name of ['README.md', 'docs/agents.md', ...BRIDGE]) {
     for (const paragraph of text(name).split(/\n\s*\n/)) {
       if (BARE.test(paragraph) && !SETTINGS_WORDS.some((word) => paragraph.includes(word))) {
         unclear.push(`${name}: ${paragraph.trim().slice(0, 120)}`)
@@ -145,14 +189,13 @@ test('a plan sidecar is named <file>.conport.json', () => {
 })
 
 test('finish compares the sidecar with the project of the settings, not with the variable', () => {
-  const bridge = text('skills/superpowers-conport/SKILL.md')
-  const finish = bridge.slice(bridge.indexOf('\n## Mode: finish\n'), bridge.indexOf('\n### Output — no sidecar\n'))
-  assert.ok(finish.length > 0, 'the finish section was not found')
-  assert.match(finish, /проект в <plan_path>\.conport\.json: <sidecar project>; проект настроек: <name> \(<source>\)/)
-  assert.match(finish, /Сделай сейчас: укажи <sidecar project> в project_name файла <settings file>, открой новую сессию для <sidecar project> и в ней повтори finish\./)
+  const finish = readSection(bridgeTopic('finish'), 'Mode: finish')
+  const sources = readSection(finish, 'Sources')
+  assert.match(sources, /проект в <plan_path>\.conport\.json: <sidecar project>; проект настроек: <name> \(<source>\)/)
+  assert.match(sources, /Сделай сейчас: укажи <sidecar project> в project_name файла <settings file>, открой новую сессию для <sidecar project> и в ней повтори finish\./)
   assert.doesNotMatch(finish, /CONPORT_PROJECT_NAME: <name>/)
   assert.doesNotMatch(finish, /в CONPORT_PROJECT_NAME/)
-  const resolve = bridge.slice(bridge.indexOf('### 1. Resolve ConPort project'), bridge.indexOf('### 2. Import spec doc'))
+  const resolve = readSection(bridgeTopic('import'), '1. Resolve ConPort project')
   assert.match(resolve, /`project_name` of `\.conport\.json`/)
   assert.match(resolve, /`\.conport\.local\.json` over it/)
   assert.match(resolve, /`ConPort project:/)
@@ -162,7 +205,7 @@ const CLI_021 = new Set([
   'README.md',
   'docs/agents.md',
   'docs/install/claude-code.md',
-  'skills/superpowers-conport/SKILL.md',
+  ...BRIDGE,
 ])
 
 test('every npx conport recipe names the CLI range required by its guide', () => {

@@ -44,7 +44,7 @@ down to the next `### Task` heading, the next heading standing *above* `###` (`#
 which closes the task list), or EOF. A global scan would mix anchors between blocks.
 Headings *below* `###` (`####` and deeper) are interior to a task block and do not end it.
 
-The terminal block that step 4.5 of `SKILL.md` rewrites is delimited more strictly: it runs
+The terminal block that [step 4.5](./execution-contract.md) rewrites runs
 to the next heading of **any** level, `####` included. The difference is deliberate, and it
 follows from what each range is for. The per-task range is only ever read, so extra lines in
 it cost nothing as long as it cannot reach the next task. The terminal range is deleted and
@@ -124,3 +124,24 @@ After first import (anchors written back):
 ```
 
 Re-running the bridge on the same file now updates the epic and the two tasks those anchors name (`task-<id>`, with `<id>` taken from each anchor) rather than creating duplicates.
+
+## Anchor handling cheat sheet
+
+- Detection regexes and stripping rules: see `references/anchor-format.md`.
+- Anchors live in the file only. Never include an anchor in the markdown payload sent to ConPort.
+- One anchor is paired: `<!-- conport-contract -->` … `<!-- /conport-contract -->` delimits the
+  execution-contract block written by step 4.5. It addresses no ConPort entity; it exists so
+  the rewrite has an explicit lower bound and cannot swallow the user's own text in
+  `## Global Constraints`.
+- When writing an anchor back, use Edit tool with the exact heading line as `old_string` and `<heading>\n<anchor>` as `new_string`. Heading-anchored Edit is safe even if other text in the file shifts.
+- **Ignore anchors inside fenced code blocks.** A spec or plan can contain anchor *examples* inside ` ``` ` fences (e.g. the anchor-format reference itself, or a plan section that documents the bridge). Those must not be treated as real anchors — otherwise on re-import the skill would try to update unrelated ConPort ids. Before applying detection regexes, mask or skip lines that fall between paired fence markers (` ``` ` or `~~~`).
+  A fence opens on a run of three or more identical markers and closes only on a run of the
+  same character that is at least as long, so a fence opened with a longer run swallows
+  every shorter run nested inside it; a naive open/close toggle leaves the nested content
+  unmasked.
+  The same masking applies to the `### Task N:` split itself, not only to anchor
+  detection — otherwise a plan that quotes task headings inside examples produces phantom
+  ConPort tasks.
+
+See **Regex patterns** and **Strip before ConPort write** on this page.
+For step 4.5, follow the [execution contract](./execution-contract.md).

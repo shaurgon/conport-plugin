@@ -29,17 +29,33 @@ function section(text, heading) {
 
 const changelog = () => plugin('skills/conport/CHANGELOG.md')
 
+function publishedSection(from, target, heading) {
+  const path = 'landing/docs-src/projects/'
+  const [file] = target.split('#')
+  assert.ok(repo(path + from).includes('](https://conport.app/docs/projects/skills/conport/references/' + target + ')'))
+  return section(repo(path + 'skills/conport/references/' + file), heading)
+}
+
 // Every text that tells how `search` reaches records through the model.
 const SEARCH_TEXTS = {
-  'the skill section': () => flat(section(plugin('skills/conport/SKILL.md'), '### Search through the model')),
-  'the command list': () => flat(section(plugin('skills/conport/references/command_list.md'), '### search')),
+  'the skill section': () => flat(section(plugin('skills/conport/references/model-search.md'), '### Search through the model')),
+  'the command list': () => flat(section(plugin('skills/conport/references/tools-knowledge.md'), '### search').split('\n| Tool |')[0]),
   'the tool reference row': () =>
-    repo('landing/docs-src/projects/tool-reference.md')
+    publishedSection('tool-reference.md', 'tools-knowledge.md#search-1', '### search')
       .split('\n')
       .find((line) => line.startsWith('| `search` |')) ?? '',
   'the architecture-model page': () =>
-    flat(section(repo('landing/docs-src/projects/architecture-model.md'), '## Search through the model')),
+    flat(publishedSection('architecture-model.md', 'model-search.md#records-reached-through-the-model', '## Records reached through the model')),
 }
+
+test('the search reference explains how to retry an incomplete search', () => {
+  const search = SEARCH_TEXTS['the command list']()
+  const incomplete = search.split('**Incomplete searches.**')[1]
+  assert.ok(incomplete)
+  for (const phrase of ['`degraded: true`', '`failed_sources`', '`search_degraded`', 'Retry the search']) {
+    assert.ok(incomplete.includes(phrase), phrase)
+  }
+})
 
 test('the routine skill has no graph cleanup step', () => {
   const routine = plugin('skills/conport-routine/SKILL.md')
@@ -131,6 +147,9 @@ test('the docs pages name no tool and no page that is gone', () => {
     'landing/docs-src/projects/context-recipes.md',
     'landing/docs-src/projects/spec-append-only.md',
     'landing/docs-src/projects/tool-reference.md',
+    ...['context-recipes', 'documents', 'command_list', 'tools-session', 'tools-tasks',
+      'tools-documents', 'tools-model', 'tools-knowledge'].map(name =>
+      'landing/docs-src/projects/skills/conport/references/' + name + '.md'),
   ]
   for (const path of pages) {
     const text = repo(path)
@@ -164,7 +183,8 @@ test('the repository README does not describe the entity graph', () => {
 })
 
 test('the skills say the server resolves gaps, not semantic-pass proposals', () => {
-  for (const path of ['skills/conport/SKILL.md', 'skills/conport/references/command_list.md']) {
+  const groups = ['session', 'tasks', 'documents', 'model', 'knowledge'].map(group => `skills/conport/references/tools-${group}.md`)
+  for (const path of ['skills/conport/SKILL.md', 'skills/conport/references/command_list.md', ...groups]) {
     assert.doesNotMatch(plugin(path), /semantic-pass proposals/, path)
   }
   assert.doesNotMatch(plugin('skills/conport/SKILL.md'), /graph_rebuilding|GraphRAG/)

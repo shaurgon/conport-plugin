@@ -15,6 +15,13 @@ sessions without asking the same questions every time.
 
 ## When to trigger
 
+In a run without a person (`questions=false`), do not start a first fill.
+With a person, ask for consent before writing. If the history is unknown, follow
+[Step 0. Entry](./project-onboarding.md#step-0-entry) in `references/project-onboarding.md`.
+For a shallow clone, fetch the full history before applying the age and
+commit thresholds. If you lack shell or working tree access, prepare the
+command, say that you have not run it and wait for the result.
+
 Offer the bootstrap flow when **both** of the following hold after `init`:
 
 1. `onboarding.offer` of `init` is true — the project has no product context
@@ -33,6 +40,8 @@ similar onboarding doc), **skip the interactive flow** and instead:
 - Write its key sections (vision, goals, stack) into the product context, by
   the request of *Persisting the answers* below.
 - Log a decision: "Bootstrapped from `<path>`".
+
+See [Persisting the answers](#persisting-the-answers) for the request.
 
 ---
 

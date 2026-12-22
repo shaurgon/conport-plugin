@@ -1,4 +1,4 @@
-# Backlog discipline
+# Backlog discipline in full
 
 The rules behind the *BACKLOG DISCIPLINE* section of the conport skill: what
 goes into ConPort, when a piece of work gets a task, what a finding becomes,
@@ -221,6 +221,12 @@ tail nobody counts feels done while it is not.
 
 ## The release epic is frozen at the version bump
 
+Prepare work from a milestone after a release point on a separate branch. Merge it into the main branch only after the version bump of the release before it. If that release has no versioned units, closing its milestone at the release step before pushing the main branch counts as the bump.
+
+Check every earlier release point. Use milestone order in each root before
+handoff and again before merging, including after a move. See
+[Roadmap discipline](roadmap.md#roadmap-discipline) for the two release orders.
+
 The make-up of a release epic is frozen at the moment the version is bumped.
 
 - **An epic does not bump a version.** It writes its changes into the
@@ -388,3 +394,109 @@ become free. A closed task keeps its assignee, shown with
 **History.** Task answers carry only `assignee`. Every change of an assignee is
 recorded, and the project export carries the whole history of each task
 (`assignment_history`: `cause`, `from`, `to`, `actor`, `at`).
+
+See [The assignee](task-review.md#the-assignee) for the take, reassignment
+and assignment history. For the idea and plan rows, see
+[Planning](planning.md#planning).
+
+## BACKLOG DISCIPLINE
+
+One line per rule; the full text with the reasons is
+`references/backlog-discipline.md` — read it before acting on findings, growing an
+epic or reporting an epic's progress.
+
+The full rules are in the sections above on this page.
+Use [Planning](planning.md#planning) for the planning rows and
+[Review only the submitted work](dispatch.md#review-only-the-submitted-work)
+for the limits of a fix round. For interrupted work, see
+[Work of a team](#work-of-a-team).
+
+- **Record** the decision and why, the options rejected, numbers with their
+  method — never a chronology, a retelling or a duplicate.
+- **A decision with a list of work** spawns one task per item in the same
+  message, and their numbers go into the decision.
+- **A question from the user** is not an instruction, a decision or a task:
+  answer it first, checked; file a task only when the answer showed a defect;
+  record a decision as the user's only for what the user stated.
+- **Two or more related tasks** — an epic first; work before a plan is one
+  idea task, and the import of the plan creates the epic (the Planning rows
+  above).
+- **A finding** is checked first, then fixed. A finding is fixed, not filed.
+  A task review's finding: a fix round of that task by its implementer, every
+  finding at once (a Minor outside the task's diff is dropped). The Minor
+  findings of an `approve` are fixed while the task stays in REVIEW, written
+  there as a `fix` entry and reviewed again. A final
+  review's or end gap hunt's finding, one in the code of a closed task
+  included: one fix round of the epic's final-review task, one fixer dispatch
+  with the whole list, recorded in that task's journal. A gap hunt of the spec:
+  an edit of the spec. A merge, a gate red after a merge, a re-submission, a
+  manifest or skill edit: done, never filed. A finding outside the epic's goal:
+  the tails epic of the release. A Note only the user can answer is asked at
+  once; the answer goes into the same fix round. A finding goes to its fix
+  round as the next action; the epic is not ready while one is open. A report
+  "after the epic I found N problems" as text, with no work started, is
+  forbidden. A new task in an epic that has a plan is the exception: only new
+  work the goal needs that no plan task and no fix round can hold. Its
+  description starts with `Why not a fix round:`, and the person approves each
+  one (in Claude Code the plugin's hook asks for it; elsewhere ask in one line
+  and wait for an explicit yes). The person's yes is the reply
+  `allow epic <N> in <project>`; never write it, or the consent file,
+  yourself. The server still bounds what the epic takes after the plan
+  (`epic_growth_ceiling`): on that refusal execute the calls in `suggestions`.
+  File a Bug (`kind='bug'`) only for a confirmed behaviour defect found outside
+  the fix rounds of an epic that has a plan; new work is `kind='task'`.
+- **Depth is one level:** the re-review after a fix round checks only
+  `FIX_BASE..HEAD` from review V to fix W as in *Review only the submitted
+  work*. What it finds goes into the next fix round of the same task —
+  nothing from it is filed or dropped. After the third failed fix round the
+  task is BLOCKED, the finding stays in its journal, the epic is not ready, and
+  the user is told one action.
+- **The epic growth hook** of the plugin holds a new task in an epic that has a
+  plan in Claude Code: it refuses one without `Why not a fix round:`, asks for
+  the person's reply, and refuses a subagent, which hands the task to the
+  session that dispatched it. `CONPORT_EPIC_GROWTH_GUARD=off` in the
+  environment of Claude Code turns it off; that removes only the hook: the
+  text of the rule and the server ceiling stay.
+- **A change to behaviour a spec describes** changes the spec in the same task,
+  by blocks (`update_block`, `insert_block`), before the task is closed — "the
+  epic is closed" is no reason to skip it.
+- **Epic growth ceiling:** the server takes at most
+  max(3, floor(0.3 × plan tasks)) ordinary tasks into an epic after its plan,
+  approved exceptions included; a Bug never counts. Never recount it locally:
+  read `epic_progress.plan_tasks`, `ordinary_added`, `bugs` and
+  `growth_ceiling`; `null` means no ceiling (the epic is outside its scope),
+  never a fallback count. With a ceiling, the server summary is "ordinary
+  after plan N of C, bugs B". On `epic_growth_ceiling`, take one action:
+  execute the call in `suggestions[].call`, using the tails epic the server
+  names; follow the ordered calls and do not choose another epic.
+  `ask_user_milestone` asks where the target tails epic belongs whenever it has
+  no milestone, whether that epic was found or created.
+- **Epic progress** is its open children in ConPort, not a plan file's list;
+  recount after every close; a report gives both numbers.
+- **An epic does not bump a version:** it writes its changes under
+  `## Unreleased`; the version is bumped once, at the release step, after
+  every epic of the release milestone has merged.
+- **A release epic is frozen at the version bump:** a later finding, and work
+  that can be done right after the push (a live check after the deploy), go to
+  the tails epic of the release — one per release, attached to the milestone
+  right after the release, taken first after the push, never holding waiting
+  work. Its title is `Tails of release <title of the release milestone>`,
+  written literally and never translated: look for an epic with that title
+  before filing one. It is filed with priority 1. Inspect the next open
+  milestone after the release: if it is a release, find the oldest open tails
+  epic with the exact title in that milestone, or create it there; otherwise
+  find or create it without a milestone, file the work, and ask the user which
+  milestone it goes to. Work that cannot be finished before the push for an
+  outside reason (another party's service, a date, a measurement window) goes
+  to the waiting milestone. A defect in this release's code is closed before
+  the push.
+- **At session start** a task of `reconciliation.stale_tasks` (your own and
+  free tasks in IN_PROGRESS — not `list_tasks`) with no live executor and no
+  commit is an interrupted attempt: tell the user, then continue it from what
+  it left — a free one taken by a repeat `status='IN_PROGRESS'` — or return it
+  to TODO. `in_progress_by_others` is never touched nor called interrupted
+  (`references/backlog-discipline.md` *Work of a team*).
+
+---
+
+For assignment and review transitions, see [Execution](task-review.md#execution).

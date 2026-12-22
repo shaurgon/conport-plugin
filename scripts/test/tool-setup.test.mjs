@@ -5,6 +5,7 @@
 // is the user's refusal and silences it. Every hook runs as the real script in
 // a child process, in a temporary repository outside this one, with Claude
 // Code's settings folder and the PATH set up by the test — never the machine's.
+import { readSection, resolveTopic } from './support/skill-routes.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
@@ -320,8 +321,13 @@ test('when git does not answer the session start says nothing of the tools', asy
 // line up to its action, in the Claude Code part of step 1.
 test('step 1 of the skill quotes every line of the tools', () => {
   const skill = readFileSync(join(SCRIPTS, '..', 'skills', 'conport', 'SKILL.md'), 'utf8')
-  const step1 = skill.slice(skill.indexOf('### Step 1: Determine the project name'), skill.indexOf('### Step 2'))
-  const withHooks = step1.slice(step1.indexOf('**Claude Code CLI**'), step1.indexOf('**Cursor, Codex')).replace(/\s+/g, ' ')
+  const step1 = readSection(skill, 'Step 1: Determine the project name')
+  const route = resolveTopic(skill, 'tool setup')
+  assert.ok(step1.includes(route.path))
+  const settings = readFileSync(join(SCRIPTS, '..', 'skills', 'conport', route.path), 'utf8')
+  const step = readSection(settings, 'Step 1: Determine the project name')
+  const withHooks = step.slice(step.indexOf('**Claude Code CLI**'), step.indexOf('**Cursor, Codex')).replace(/\s+/g, ' ')
+  assert.match(withHooks, /with their consent.*When the user declines, set the key to `false`/)
   assert.ok(withHooks.length > 100, 'step 1 has no part for Claude Code')
   for (const head of TOOL_LINE_HEADS) {
     assert.ok(withHooks.includes(head), `the Claude Code part of step 1 does not quote ${head}`)

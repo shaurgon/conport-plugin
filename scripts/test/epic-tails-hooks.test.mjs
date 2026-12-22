@@ -1,7 +1,7 @@
 // The session-epic tails loop: PostToolUse records the epics a session
 // changed, Stop holds the turn while their children are open, and
 // UserPromptSubmit prints the [TAILS] block only when its composition changed
-// and never on a session's first prompt, where init prints the same tails.
+// and leaves the first prompt to init when the session has an id.
 // Every hook runs as the real script in a child process, in a temporary folder
 // outside this repository, against a local stand-in for the ConPort REST API.
 import { test } from 'node:test'
@@ -272,10 +272,10 @@ const closableTail = (id) => ({
   suggested_action: `Close epic task-${id} with a resolution`,
 })
 
-const INIT = /run mcp__conport__init\(\) before responding/
+const INIT = /^ConPort: load the conport skill, then call ConPort init before responding\.$/m
 const tailsCache = (ctx) => join(ctx.dataDir, 'hook_state', 'epic_tails_prk7m2qx9d.json')
-const promptContext = async (ctx, session = 's1') => {
-  const { code, out } = await runHook('user-prompt-submit.js', { session_id: session, prompt: 'hi' }, ctx)
+const promptContext = async (ctx, session = 's1', vars) => {
+  const { code, out } = await runHook('user-prompt-submit.js', { session_id: session ?? undefined, prompt: 'hi' }, ctx, vars)
   assert.equal(code, 0)
   return out ? JSON.parse(out).hookSpecificOutput.additionalContext : ''
 }
@@ -514,6 +514,13 @@ test('a readable add_task payload without the epic echo records nothing, even wi
   assert.equal((await stop(ctx, 's1')).out, '')
 }))
 
+test('without a project the first prompt keeps the short init reminder and makes no tails request', () => withEnv(async (ctx) => {
+  const vars = { CONPORT_PROJECT_NAME: '' }
+  assert.equal(await promptContext(ctx, 's1', vars), 'ConPort: run mcp__conport__init() before responding.')
+  assert.equal(await promptContext(ctx, 's1', vars), '')
+  assert.deepEqual(ctx.api.requests, [])
+}))
+
 test('the first prompt of a session leaves the [TAILS] block to init but remembers its composition', () => withEnv(async (ctx) => {
   ctx.api.tails = [openTail(50, [51])]
   const first = await promptContext(ctx)
@@ -526,6 +533,21 @@ test('the first prompt of a session leaves the [TAILS] block to init but remembe
   ctx.api.tails = [openTail(50, [51, 52])]
   rmSync(tailsCache(ctx))
   assert.deepEqual(tailLines(await promptContext(ctx)), ['[TAILS] task-50 Epic 50 — open: task-51, task-52'])
+}))
+
+test('without a session id repeated init reminders still allow changed tails through', () => withEnv(async (ctx) => {
+  ctx.api.tails = [openTail(50, [51])]
+  const first = await promptContext(ctx, null)
+  assert.match(first, INIT)
+  assert.deepEqual(tailLines(first), ['[TAILS] task-50 Epic 50 — open: task-51'])
+  const same = await promptContext(ctx, null)
+  assert.match(same, INIT)
+  assert.deepEqual(tailLines(same), [])
+  ctx.api.tails = [openTail(50, [51, 52])]
+  rmSync(tailsCache(ctx))
+  const changed = await promptContext(ctx, null)
+  assert.match(changed, INIT)
+  assert.deepEqual(tailLines(changed), ['[TAILS] task-50 Epic 50 — open: task-51, task-52'])
 }))
 
 test('a closable tail keeps the close action the server suggests', () => withEnv(async (ctx) => {

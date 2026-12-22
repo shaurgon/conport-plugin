@@ -1,8 +1,5 @@
-// The texts that teach search through the project model and the entities of a
-// decision: the section PROJECT MODEL of the conport skill tells how `search`
-// reaches records through the model and how a decision about the structure
-// names its entities, and the tool reference shipped with the skill shows the
-// view `graph` of `arch_get`.
+// model-search.md explains how search reaches records through the model and
+// how design decisions name entities. The tool reference describes the graph view.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -26,13 +23,13 @@ function section(text, heading) {
 /** A text with its line breaks and runs of spaces folded into one space. */
 const flat = (text) => text.replace(/\s+/g, ' ')
 
-const model = () => section(read('SKILL.md'), '## PROJECT MODEL')
+const model = () => read('references/model-search.md')
 const searchPart = () => flat(section(model(), '### Search through the model'))
 const decisionPart = () => flat(section(model(), '### A decision names its entities'))
 
 /** The rows `| trigger | tool |` of a table of the skill's section WORKFLOW. */
 function workflowRows(heading) {
-  return section(section(read('SKILL.md'), '## WORKFLOW — When to call which tool'), heading)
+  return section(read('references/knowledge.md'), heading)
     .split('\n')
     .filter((line) => /^\| /.test(line) && !/^\|[-| ]+\|$/.test(line))
     .map((line) => line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()))
@@ -87,7 +84,7 @@ test('the conport skill says what to do with unknown_entities', () => {
 })
 
 test('the command list shows the graph view of arch_get', () => {
-  const get = flat(section(read('references/command_list.md'), '### arch_get'))
+  const get = flat(section(read('references/tools-model.md'), '### arch_get').split('\n| Tool |')[0])
   assert.match(get, /one of five views/)
   assert.doesNotMatch(get, /four views/)
   assert.match(get, /composition \\\| neighbourhood \\\| contribution \\\| data \\\| graph/)
@@ -101,8 +98,8 @@ test('the command list shows the graph view of arch_get', () => {
   assert.match(get, /`decisions_omitted`/)
   assert.match(get, /`hint`/)
   assert.match(get, /each unit `progress`/)
-  // The section PROJECT MODEL of the skill names the view in a row of `arch_get`.
-  const row = model().split('\n').find((line) => line.includes("view='graph'"))
+  // The guide in project-model.md names the view in a row of `arch_get`.
+  const row = section(read('references/project-model.md'), '## PROJECT MODEL').split('\n').find((line) => line.includes("view='graph'"))
   assert.ok(row, 'the skill names no view graph')
   assert.match(row, /`arch_get` with `view='graph'`/)
 })
@@ -121,7 +118,7 @@ function assertModelEntities(text) {
 }
 
 test('the command list names the model entities of task_briefing', () => {
-  const assemble = flat(section(read('references/command_list.md'), '### assemble_context'))
+  const assemble = flat(section(read('references/tools-knowledge.md'), '### assemble_context').split('\n| Tool |')[0])
   assert.match(assemble, /`task_briefing`[^.]*`model_entities`/)
   // Each entity carries the fields the recipe gives.
   assert.match(assemble, /`model_entities` \(`id`, `name`, `type`, `stage`, `state`, `anchors`\)/)
@@ -129,7 +126,9 @@ test('the command list names the model entities of task_briefing', () => {
 })
 
 test('the docs page of context recipes names the model entities of task_briefing', () => {
-  const page = flat(section(readFileSync(DOCS_PAGE, 'utf8'), '### task_briefing'))
+  const path = 'skills/conport/references/context-recipes.md'
+  assert.ok(readFileSync(DOCS_PAGE, 'utf8').includes('](https://conport.app/docs/projects/' + path + '#task_briefing)'))
+  const page = flat(section(readFileSync(join(dirname(DOCS_PAGE), path), 'utf8'), '### task_briefing'))
   assert.match(page, /`model_entities` lists the entities/)
   assert.match(page, /`id`, `name`, `type`, `stage`, `state` and `anchors`/)
   assertModelEntities(page)

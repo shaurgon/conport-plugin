@@ -347,22 +347,32 @@ function moreLinesLine(count) {
     'the user was shown them at the start of the session';
 }
 
-// The agent's start context: the project line first, then the root line, then
-// the settings lines, then the overlay notice after a blank line. The notice,
-// the project line and the root line are always whole; when everything does
-// not fit `budget` bytes, the settings lines from the first one that does not
-// fit on collapse into one line that says how many were left out (the user is
-// shown them all).
-function startContext({ project = null, root = null, lines = [], notice = null }, budget = START_CONTEXT_BUDGET) {
-  const head = [project, root].filter(Boolean);
+// The project, root, restoration command and overlay notice stay whole.
+// Only settings lines collapse into a count when the context exceeds budget.
+function startContext({ project, root, restore, lines = [], notice }, budget = START_CONTEXT_BUDGET) {
+  const head = [project, root, restore].filter(Boolean);
   const compose = (body) => [body.join('\n'), notice].filter(Boolean).join('\n\n');
   const whole = compose([...head, ...lines]);
-  if (utf8Bytes(whole) <= budget) return whole;
+  if (!lines.length || utf8Bytes(whole) <= budget) return whole;
   for (let kept = lines.length - 1; kept > 0; kept--) {
     const text = compose([...head, ...lines.slice(0, kept), moreLinesLine(lines.length - kept)]);
     if (utf8Bytes(text) <= budget) return text;
   }
   return compose([...head, moreLinesLine(lines.length)]);
+}
+
+// Each hook writes one document. On a pipe the write can fail asynchronously.
+// Wait for delivery before recording a restoration or exiting the process.
+function writeHookOutput(output) {
+  return new Promise((resolve) => {
+    const onError = () => resolve(false);
+    process.stdout.once('error', onError);
+    process.stdout.write(JSON.stringify(output), (err) => {
+      // On failure the stream can emit 'error' after invoking the callback.
+      if (!err) process.stdout.off('error', onError);
+      resolve(!err);
+    });
+  });
 }
 
 function readStdin() {
@@ -381,5 +391,5 @@ module.exports = {
   projectRoute, denyListPath, authHeader, request, readStdin, sessionEpicsPath, loadSessionEpics,
   epicTailsCachePath, dropEpicTailsCaches, fingerprintChanged, gitIn, worktreeRoot, mainWorktreeRoot,
   overlayEnabled, overlayFromSettings, overlaySwitch, OVERLAY_SOURCES, overlayNoticeText,
-  START_CONTEXT_BUDGET, startContext,
+  START_CONTEXT_BUDGET, startContext, writeHookOutput,
 };

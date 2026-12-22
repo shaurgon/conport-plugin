@@ -253,6 +253,9 @@ for (const source of ['resume', 'clear', 'compact']) {
     assert.equal(told.user, null)
     assert.ok(!told.agent.includes(RETIRED))
     assert.equal(told.agent.split('\n')[0], 'ConPort project: my-proj (from CONPORT_PROJECT_NAME)')
+    const commands = told.agent.split('\n').filter(line => line.includes('before responding'))
+    assert.deepEqual(commands, source === 'resume' ? [] :
+      ['ConPort: load the conport skill, then call ConPort init before responding.'])
     assert.deepEqual(ctx.api.requests, [{ url: '/api/v1/hooks/conventions?project=my-proj', team: undefined }])
   }))
 }

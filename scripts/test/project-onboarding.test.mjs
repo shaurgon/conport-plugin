@@ -29,20 +29,18 @@ function section(text, heading) {
 
 const procedure = () => read('references/project-onboarding.md')
 const part = (heading) => oneLine(section(procedure(), heading))
-const afterInit = () => {
-  const skill = read('SKILL.md')
-  return oneLine(skill.slice(skill.indexOf('### After init'), skill.indexOf('### Questions from init')))
-}
+const afterInit = () => oneLine(section(read('SKILL.md'), '### After init — MANDATORY:'))
 
 /** The three lines `init` gives a session with a person, as the server words them. */
 const INIT_LINES = [
-  "Project onboarding: this project is empty — if the repository has history, offer the user to connect it by the onboarding procedure of the conport skill; if they decline, call project_onboarding(project, state='declined').",
-  "Project onboarding in progress — resume it by the onboarding procedure of the conport skill from the step its draft names; if the user no longer wants it, call project_onboarding(project, state='declined') — what is written stays.",
-  "Project onboarding in progress, led by another member of this team — do not start another; take it over only on the user's word.",
+  "Project onboarding: this project is empty — if the repository has history, offer the user to connect it by the onboarding procedure of the conport skill; if they decline, call project_onboarding(project, state='declined'). https://conport.app/docs/projects/skills/conport/references/project-onboarding.md",
+  "Project onboarding in progress — resume it by the onboarding procedure of the conport skill from the step its draft names; if the user no longer wants it, call project_onboarding(project, state='declined') — what is written stays. https://conport.app/docs/projects/skills/conport/references/project-onboarding.md",
+  "Project onboarding in progress, led by another member of this team — do not start another; take it over only on the user's word. https://conport.app/docs/projects/skills/conport/references/project-onboarding.md",
 ]
 
 test('the skill links the onboarding procedure from After init', () => {
   const after = afterInit()
+  assert.match(after, /questions.*references\/questions\.md.*answer_question.*never answer/)
   assert.match(after, /`references\/project-onboarding\.md`/)
   assert.ok(procedure().length > 0)
   // The key of init, the lead told only as the caller or not, never by a name.
@@ -81,9 +79,27 @@ test('the procedure names its steps in order', () => {
   assert.match(frame, /Done when/)
 })
 
-test('the procedure quotes the three init lines of the server', () => {
-  const text = oneLine(procedure())
-  for (const line of INIT_LINES) assert.ok(text.includes(`\`${line}\``), `the procedure does not quote: ${line}`)
+function checkQuote(index) {
+  const frame = section(procedure(), '## The frame')
+  const lines = frame.split('\n').filter(line => line.startsWith('  - `Project onboarding'))
+  const rows = section(frame, '#### The answer of `init`').split('\n').filter(line => line.includes('| `Project onboarding'))
+  assert.equal(lines.length, 3)
+  assert.equal(rows.length, 3)
+  assert.equal(lines[index], '  - `' + INIT_LINES[index] + '`')
+  assert.ok(rows[index].endsWith('| `' + INIT_LINES[index] + '` |'))
+}
+
+test('the procedure quotes the offer line of init', () => checkQuote(0))
+test('the procedure quotes the resume line of init', () => checkQuote(1))
+test('the procedure quotes the led line of init', () => checkQuote(2))
+
+test('the onboarding refusal quotes keep the procedure link', () => {
+  const url = 'https://conport.app/docs/projects/skills/conport/references/project-onboarding.md'
+  const busy = "Another member of this team is onboarding this project: wait for them, or pass take_over=true if they abandoned it " + url
+  const blocker = "Complete the model backfill: step 8 of the onboarding procedure, then arch_backfill(project, state='completed'). " + url
+  assert.ok(part('### The state of the onboarding').includes('`' + busy + '`'))
+  assert.ok(part('## Refusals').includes('| ' + busy + ' |'))
+  assert.ok(part('## Refusals').includes('| ' + blocker + ' |'))
 })
 
 test('the entry checks the repository, the CLI and the project before the state is written', () => {
@@ -374,13 +390,15 @@ test('the skill reads onboarding.offer, not zero counters, for the first fill', 
   assert.match(after, /`onboarding\.offer`/)
   assert.doesNotMatch(after, /no decisions, no patterns/)
   // In a session with an onboarding running, the warning that the model is required does not come.
-  const filling = oneLine(section(read('SKILL.md'), '### Filling the model of an existing project'))
+  const filling = oneLine(section(read('references/model-backfill.md'), '### When to fill the model'))
   assert.match(filling, /step 8/)
   assert.match(filling, /`in_progress`[^.]*no line saying the model is required/)
 })
 
 test('the skill tells an agent without MCP to read GET /onboarding', () => {
-  const after = afterInit()
+  const step = oneLine(section(read('SKILL.md'), '### Step 1: Determine the project name'))
+  assert.match(step, /CLI alone.*conport api arch onboarding --project <project>.*offer.*references\/project-onboarding\.md/)
+  const after = part('### Onboarding after init')
   assert.match(after, /without the MCP server/)
   assert.match(after, /`GET \/api\/v1\/projects\/\{project\}\/onboarding`/)
   assert.match(after, /`npx -y conport@\^0\.17\.0 api arch onboarding --project <project>`/)

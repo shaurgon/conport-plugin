@@ -7,10 +7,12 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readSection } from './support/skill-routes.mjs'
 
 const PLUGIN = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 const FORM = join(PLUGIN, '.github', 'ISSUE_TEMPLATE', 'agent-report.yml')
 const SKILL = join(PLUGIN, 'skills', 'conport', 'SKILL.md')
+const REPORT = join(dirname(SKILL), 'references', 'service-reports.md')
 const PAGE = join(PLUGIN, 'docs', 'use-cases', 'agent-issues.md')
 const ROUTINE = join(PLUGIN, 'skills', 'conport-routine', 'SKILL.md')
 // The live docs page of the project model; it lives beside the plugin in the
@@ -82,7 +84,7 @@ test('the issue form asks the kind, the call, the expectation and the answer, an
 })
 
 test('the skill tells the agent when and how to file a report', () => {
-  const text = section(readFileSync(SKILL, 'utf8'), '## REPORTING TO THE SERVICE DEVELOPERS')
+  const text = reporting()
   const needles = [
     // where it goes, and who reads it
     REPO,
@@ -128,10 +130,10 @@ test('the skill tells the agent when and how to file a report', () => {
 })
 
 /** The section of the skill, flattened to one line. */
-const reporting = () => section(readFileSync(SKILL, 'utf8'), '## REPORTING TO THE SERVICE DEVELOPERS')
+const reporting = () => section(readFileSync(REPORT, 'utf8'), '## REPORTING TO THE SERVICE DEVELOPERS')
 
 test('a call that fails again on a database or server error after the one retry is a defect', () => {
-  const rows = readFileSync(SKILL, 'utf8').split('\n').filter((line) => line.includes('after the one retry'))
+  const rows = readFileSync(REPORT, 'utf8').split('\n').filter((line) => line.includes('after the one retry'))
   assert.equal(rows.length, 1, 'the table of when to file has no row for a call that fails again after the one retry')
   assert.match(rows[0], /database or server error/, 'the row does not name a database or server error')
   assert.match(rows[0], /\| `defect` \|\s*$/, 'the row is not of the kind defect')
@@ -155,7 +157,10 @@ test('the routine puts a report for the service developers into its summary in f
 })
 
 test('the live docs page of the model points the closed type sets at the report', { skip: !existsSync(MODEL_PAGE) && 'the live docs are not in this repository' }, () => {
-  const rule = readFileSync(MODEL_PAGE, 'utf8').split('\n').find((line) => line.startsWith('1. The sets of types are closed'))
+  const path = 'skills/conport/references/project-model.md'
+  assert.ok(readFileSync(MODEL_PAGE, 'utf8').includes('](https://conport.app/docs/projects/' + path + '#entities-and-relations)'))
+  const page = readFileSync(join(dirname(MODEL_PAGE), path), 'utf8')
+  const rule = readSection(page, 'Entities and relations').split('\n').find(line => line.startsWith('1. The sets of types are closed'))
   assert.ok(rule, 'the page has no rule of the closed type sets')
   assert.ok(rule.includes('REPORTING TO THE SERVICE DEVELOPERS'), 'the rule of the closed type sets does not point at the report')
 })
@@ -259,7 +264,7 @@ test('the skill tells what to do when a secret or project content got into a pos
 })
 
 test('the docs page names every case of the table of when to file', () => {
-  const table = paragraphFrom(readFileSync(SKILL, 'utf8'), '**When to file:**')
+  const table = paragraphFrom(readFileSync(REPORT, 'utf8'), '**When to file:**')
   const cases = [...table.matchAll(/\| ([A-Z][^|]*?) (?:— [^|]*)?\| `[a-z-]+` \|/g)].map((m) => m[1].trim())
   assert.ok(cases.length >= 5, `the table lists ${cases.length} cases`)
   const page = paragraphFrom(readFileSync(PAGE, 'utf8'), '## When it happens').toLowerCase()
@@ -298,7 +303,7 @@ test('the docs page states the same rules as the skill', () => {
 })
 
 test('the skill neither filters the search by a label nor depends on one when filing', () => {
-  const text = section(readFileSync(SKILL, 'utf8'), '## REPORTING TO THE SERVICE DEVELOPERS')
+  const text = reporting()
   for (const command of text.match(/gh issue (?:list|create)[^`]*/g) || []) {
     assert.ok(!command.includes('--label'), `the command depends on a label: ${command}`)
   }
@@ -319,7 +324,7 @@ test('the link without gh fills every field of the form by its id', () => {
   const ids = fields.map((field) => field.id)
   const expected = ['template', 'title', ...ids]
   const texts = {
-    'the skill': section(readFileSync(SKILL, 'utf8'), '## REPORTING TO THE SERVICE DEVELOPERS'),
+    'the skill': reporting(),
     'the docs page': readFileSync(PAGE, 'utf8'),
   }
   for (const [where, text] of Object.entries(texts)) {
@@ -331,7 +336,9 @@ test('the link without gh fills every field of the form by its id', () => {
 
 test('the skill points the closed type sets and refusals at the report', () => {
   const skill = readFileSync(SKILL, 'utf8')
-  for (const heading of ['### What goes into the model', '## MCP ERROR HANDLING']) {
-    assert.ok(section(skill, heading).includes('REPORTING TO THE SERVICE DEVELOPERS'), `${heading} does not point at the report`)
+  const model = 'references/project-model.md'
+  const modelText = skill.includes(model) ? readFileSync(join(dirname(SKILL), model), 'utf8') : skill
+  for (const [source, heading] of [[modelText, '### What goes into the model'], [skill, '## MCP ERROR HANDLING']]) {
+    assert.ok(section(source, heading).includes('REPORTING TO THE SERVICE DEVELOPERS'), `${heading} does not point at the report`)
   }
 })

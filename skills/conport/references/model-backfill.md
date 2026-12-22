@@ -14,6 +14,58 @@ searched without the model, and `init` says filling it is required
 (`backfill.required`). There is no decline: `arch_backfill` with `declined`
 is refused with `backfill_required`.
 
+For the rules of a portion read [PROJECT MODEL](./project-model.md#project-model). If `arch.backfill.required` or `projects_without_model` brought you here, check the session and onboarding state before starting.
+
+### When to fill the model
+
+A project that lived before its model is filled by the procedure
+`references/model-backfill.md` of this skill: six steps — skeleton,
+inventory, pass, what is gone, decisions, debts. Read it before the first
+step and follow it; one session runs the backfill of a project, and the user
+of the project approves what it asks to approve.
+
+**The onboarding of a project runs the backfill itself**, at its step 8
+(`references/project-onboarding.md`): while the key `onboarding` of `init` is
+`in_progress`, `instructions` carries no line saying the model is required,
+and the key `required` of `backfill` stays as it is.
+
+The key `backfill` of the section `arch` of `init` carries `state`
+(`not_started`, `in_progress`, `completed`, `declined`), `completed_at`,
+`documents` and `submitted` (the documents with the role `structure` or
+`history`, and those of them with a portion), `offer` and `required`.
+
+- **While the backfill runs**, the debts `no_portion` by the role of a document
+  are not listed one by one: `instructions` carries the line
+  `Backfill: K of M documents submitted` instead. In a session that does not
+  run the backfill the line is a notice, not a task: print it and go on with
+  the session's own work. The other debts stay listed, each with its action.
+- **Filling the model is required.** When the project has documents or
+  decisions but no model, search runs without it and `required` is true,
+  whatever the state of the backfill — a decline made before is no
+  exception — except a project whose backfill is `completed` with no
+  portion; one portion makes the model required again. Only a session with a person — `init` called with
+  `questions=true` — gets the line in `instructions` that says so
+  (`Model required: …`); a routine or a subagent (`questions=false`) gets the
+  key `required` alone and leaves it: it has nobody to approve the inventory.
+  While the backfill runs, no session gets the line: one session runs the
+  backfill of a project, and another gets the progress line alone and starts
+  no second one.
+  When the line is given, tell the user once that the model is required, then
+  follow the procedure.
+  There is no decline: `arch_backfill(project, state='declined')` is refused
+  with `backfill_required`, whose action is to start the backfill. `offer`
+  (documents older than the model, the backfill not started) is kept for
+  older clients; go by `required`.
+- **A rollback** of the backfill is never your own step: it runs only on the
+  user's word, as the procedure's part *Rollback* says.
+
+During onboarding follow [Step 8. Model from the documents](./project-onboarding.md#step-8-model-from-the-documents). Resume at [Step 2. Inventory](./model-backfill.md#step-2-inventory) because onboarding already built the skeleton.
+
+→ Deep detail: live docs `projects/architecture-model`; parameters in
+`references/command_list.md` → *Project model*.
+
+---
+
 ## The frame
 
 Six steps, in this order:
@@ -254,6 +306,8 @@ later document or step 4 marks what replaced it. Never rewrite an old
 document's claims to fit the current code, never invent a removal inside an
 old document, and never rename an entity to get past a refusal.
 
+Before reviewing a document read [The review of a document portion](./model-review.md#the-review-of-a-document-portion).
+
 **The review.** Every document portion is reviewed before it is submitted,
 in the order of the part *The review of a document portion* of the skill's
 section *PROJECT MODEL*: the input directory
@@ -433,6 +487,12 @@ the backfill returns to the start. The roles, types and links of the documents
 stay; the attachments of decisions to entities are removed with the entities,
 and step 5 attaches them again on the next pass.
 
+**Rollback.** `npx -y conport@^0.17.0 arch withdraw --all` reports every
+source of the project and removes nothing; with `--apply` it withdraws them
+all, documents and code, in one transaction and returns the backfill to
+`not_started`. The roles, types and links of the documents stay. It runs only
+on the user's word.
+
 ## After the backfill
 
 In a project whose model has `code` sources: merge an epic that changed the
@@ -449,3 +509,113 @@ After the last submission run the check once more: a `code` portion newer
 than the check owes `check_stale`. A debt `area_uncovered` asks for a hot
 directory no entity is anchored in: describe it in the portion of its unit
 with an anchor `path`, or add it to `arch.ignore` with its reason.
+
+## Backfill during onboarding and after setup
+
+**Filling the model is required.** A project that has documents or decisions
+but no model — no entity — is searched without it: by vector and full text
+alone, with no record reached through an entity or a scenario. Such a project
+is told so wherever it is read:
+
+- `init` carries `arch.backfill.required: true`, whatever the state of the
+  backfill — a decline made before is no exception — except a project whose
+  backfill is `completed` with no portion; one portion makes the model
+  required again. A session with a person gets the line `Model required: …`
+  in `instructions`; a run with `questions=false` gets the key alone. While the backfill runs, the line is
+  not given — one session runs it, and another gets the progress line alone —
+  nor while the onboarding of the project runs: it fills the model itself.
+- `arch_status` carries `required` in `backfill`.
+- `search` names the projects of its scope without a model in
+  `projects_without_model`, by handle — MCP and REST alike — and the MCP
+  `_summary` says filling them is required.
+- The dashboard shows a strip on every page of such a project, with a link to
+  this section.
+
+There is no decline: `arch_backfill(project, state='declined')` is refused in
+every state with `backfill_required`, whose action is to start the backfill.
+
+A project that lived before its model has documents and code but no model of
+them. The **backfill** builds it: today's structure from the code, history and
+reasons from the documents, decisions attached to entities, the planned told
+apart from the built. It is a procedure of the conport skill, in six steps;
+the session of the project runs it in the project's repository — in a project
+of several roots step 1 runs in the repository of each root — and the user of
+the project approves what it asks to approve.
+
+| Step | What is done | Done when |
+|---|---|---|
+| 1. Skeleton | The agent writes the entities of the code unit by unit as `code:<unit-name>` sources, `code:<root>:<unit-name>` in a project of several roots (`cli/conport` → `code:cli-conport`; a unit over 400 entities is split into `code:<unit-name>.<part>`), from the units, labels and parts `npx -y conport@^0.17.0 arch suggest --json` proposes, and runs `npx -y conport@^0.17.0 arch check` | Every unit has its source; the anchor check ran |
+| 2. Inventory | A document "Model backfill: inventory" gives every document a role; types, `supersedes` links, links to epics and disputed dates are corrected | The user approved it; every document has a role |
+| 3. Pass | The documents with a role submit their portions, oldest first | No debt `no_portion` is left |
+| 4. What is gone | Things of the documents not found in the code are marked `removed` or `replaced` by the portion of "Model backfill: result" | The user has read the result |
+| 5. Decisions | Every active decision is attached to an entity | Each is attached or named in the result as not about the structure |
+| 6. Debts | The debts of the model are cleared | The backfill is `completed` |
+
+No tool of its own builds the skeleton: the agent reads the code and writes
+it. A project without local code skips steps 1 and 4.
+
+**The role of a document** in the model is `structure` (describes what exists
+now), `history` (describes what has been replaced) or `none` (ideas, audits,
+runbooks, notes, plans, text drawn from other records). It is set by the
+inventory, never automatically, with `update_document` and its parameter
+`model_role`; `list_documents` filters by it. A document with the role
+`structure` or `history` submits a portion whatever its type. The role `none`
+withdraws the portion of a document that has one; the role `history` keeps it
+and deletes its scenarios. A history source sets no current state: its claims
+go into the history of the card, marked so, and an entity only it names exists
+with its fields.
+
+**The state of the backfill** is `not_started`, `in_progress`, `completed` or
+`declined`, with the date of completion; `declined` is what a decline made
+before this release left. `arch_backfill(project, state)` moves it:
+`in_progress` from any state, right after the roles of the inventory are
+written (writing a role does not start it); `completed` from `in_progress`,
+and again on a completed backfill, which keeps its date of completion.
+Refusals: `backfill_not_ready` (something still blocks the completion, named
+in `blockers`), `backfill_not_started`, `backfill_required` (a decline, in any
+state). The completion needs no debt — a document portion
+submitted without a review owes one — and every `code` source checked against
+the code since its submission.
+
+While the backfill runs, the debts `no_portion` of the documents with a role
+count — and `init` folds them into one line, "Backfill: K of M documents
+submitted", so a session that does not run the backfill is not handed a
+hundred debts; `arch_status` lists the active decisions without an entity
+under `unlinked_decisions`, a page at a time (`unlinked_after`). The key
+`offer` of `backfill` — documents older than the model, the backfill not
+started — is kept for older clients and gives no line: the warning goes by
+`required`.
+
+**Within the onboarding.** A project that lived without ConPort at all — code
+and a git history, few documents or none — is connected by the onboarding
+procedure of the conport skill (see the project-onboarding page). It writes
+the skeleton of the code at its step 3 and runs the backfill from its step 2
+at its step 8, with the project overview it wrote among the documents of the
+inventory, with the role `structure`; without documents of the repository the
+overview is the only one. The onboarding is completed only after the backfill
+is. While the onboarding is `in_progress`, `init` gives no line saying the
+model is required — the onboarding fills it itself — and the key
+`arch.backfill.required` stays as it is.
+
+**Limits.** A document portion carries at most 150 entities and 30
+scenarios; the rest goes into the result as "did not fit". Every document
+portion of the pass is reviewed before it is submitted (see *Review before
+submission*); a long document is read by the reviewer a block at a time.
+
+During [Step 8. Model from the documents](./project-onboarding.md#step-8-model-from-the-documents) read [The review of a document portion](./model-review.md#the-review-of-a-document-portion) for each document portion. For a user-requested withdrawal read [Rollback](./model-backfill.md#rollback).
+
+**After the backfill**, in a project whose model has `code` sources, an epic
+that changed the code is merged into the main branch with `--no-ff`, and the
+agent runs `npx -y conport@^0.17.0 arch check` in the repository root on that
+branch — in each root the epic changed. For each debt `code_portion_stale` it brings, the agent reads the
+paths its `detail` names, brings the portion in line with the code and submits
+it again — as it is when the model does not change. The debt sees files added,
+deleted and renamed, not what changed inside a file: when the epic changed
+what a unit is made of in its existing files, the agent submits the portion of
+that unit again too. After the last submission it runs the check once more: a
+`code` portion newer than the check owes `check_stale`. A debt
+`area_uncovered` asks for a hot directory no entity is anchored in: the agent
+describes it in the portion of its unit with an anchor `path`, or adds it to
+`arch.ignore` with its reason.
+
+Read [The anchor check](./model-code.md#the-anchor-check) for the facts of git and [Debts of the model in init](./model-debts.md#debts-of-the-model-in-init) for each action.

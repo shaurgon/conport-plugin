@@ -1,14 +1,13 @@
-// The texts that teach the backfill of the project model: the procedure file
-// `references/model-backfill.md` the conport skill links, the part of the
-// skill's section PROJECT MODEL that reads the `backfill` key of `init`, and the
-// step of the Superpowers overlay that keeps a filled model in step with the
-// code. The refusals and their actions are the server's own text, word for word.
+// model-backfill.md explains the backfill key of init and the six steps of
+// the procedure. The Superpowers overlay keeps a filled model in step with
+// the code. The refusal actions match the server's wording.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sectionWith } from './support/changelog.mjs'
+import { readSection } from './support/skill-routes.mjs'
 
 const SKILL_DIR = join(dirname(dirname(dirname(fileURLToPath(import.meta.url)))), 'skills', 'conport')
 const read = (path) => readFileSync(join(SKILL_DIR, path), 'utf8')
@@ -26,8 +25,15 @@ function section(text, heading) {
   return next < 0 ? rest : rest.slice(0, next)
 }
 
+const modelPages = [
+  'project-model', 'model-code', 'model-debts', 'model-refusals', 'model-review',
+  'model-search', 'model-backfill', 'scenarios', 'roots',
+].map(name => `references/${name}.md`)
 const procedure = () => read('references/model-backfill.md')
-const modelSection = () => section(read('SKILL.md'), '## PROJECT MODEL')
+const references = readdirSync(join(SKILL_DIR, 'references')).filter(name => name.endsWith('.md'))
+const toolDetail = (group, name) => section(read(`references/tools-${group}.md`), `### ${name}`).split('\n| Tool |')[0]
+const modelSection = () => section(read('references/project-model.md'), '## PROJECT MODEL')
+const backfill = () => oneLine(section(procedure(), '### When to fill the model'))
 
 /** The steps of the procedure: `## Step N. <title>` headings with their text. */
 function steps() {
@@ -51,7 +57,35 @@ test('the conport skill links the backfill procedure', () => {
   assert.match(model, /`references\/model-backfill\.md`/)
   assert.ok(procedure().length > 0)
   // A procedure of the skill, not a command of the plugin.
-  assert.doesNotMatch(oneLine(model), /\/conport:backfill|\/conport:model-backfill/)
+  for (const page of modelPages) assert.doesNotMatch(oneLine(read(page)), /\/conport:backfill|\/conport:model-backfill/, page)
+})
+
+test('the earlier model address reaches the backfill and its onboarding condition', () => {
+  const path = 'skills/conport/references/model-backfill.md'
+  for (const tree of ['docs-src', 'public/docs']) {
+    const projects = join(SKILL_DIR, '../../../..', 'landing', tree, 'projects')
+    const pointer = readFileSync(join(projects, 'architecture-model.md'), 'utf8')
+    const link = 'https://conport.app/docs/projects/' + path + '#backfill-during-onboarding-and-after-setup'
+    assert.ok(readSection(pointer, 'Filling the model of an existing project').includes('](' + link + ')'))
+    const page = readFileSync(join(projects, path), 'utf8')
+    const detail = oneLine(readSection(page, 'Backfill during onboarding and after setup'))
+    assert.match(detail, /The onboarding is completed only after the backfill is/)
+    assert.match(detail, /the key `arch\.backfill\.required` stays as it is/)
+  }
+})
+
+test('onboarding runs the required backfill once at step 8', () => {
+  const entry = backfill()
+  assert.match(entry, /The onboarding of a project runs the backfill itself\*\*, at its step 8/)
+  assert.match(entry, /\(\.\/project-onboarding\.md#step-8-model-from-the-documents\)/)
+  assert.match(entry, /`instructions` carries no line saying the model is required, and the key `required` of `backfill` stays as it is/)
+  const onboarding = oneLine(section(read('references/project-onboarding.md'), '## Step 8. Model from the documents'))
+  assert.match(onboarding, /backfill of `references\/model-backfill\.md` from its step 2/)
+  assert.match(onboarding, /The step ends when `arch_backfill\(project, state='completed'\)` is accepted/)
+  const detail = oneLine(section(procedure(), '## Backfill during onboarding and after setup'))
+  assert.match(detail, /The onboarding is completed only after the backfill is/)
+  assert.match(detail, /the key `arch\.backfill\.required` stays as it is/)
+  assert.match(detail, /`projects_without_model`, by handle/)
 })
 
 test('the procedure names the six steps in their order', () => {
@@ -354,16 +388,26 @@ test("the procedure allows the rollback only on the user's word", () => {
   const outside = text.replace(section(text, '## Rollback'), '')
   assert.doesNotMatch(outside, /withdraw --all/)
   // Nowhere in the skill is the rollback the agent's own step.
-  for (const file of ['SKILL.md', 'references/command_list.md', 'references/superpowers-overlay.md']) {
-    for (const m of oneLine(read(file)).matchAll(/withdraw --all/g)) {
-      const around = oneLine(read(file)).slice(Math.max(0, m.index - 300), m.index + 300)
-      assert.match(around, /user's word|only when the user/, `${file}: withdraw --all without the user's word: ${around}`)
+  for (const file of ['SKILL.md', ...references.map(name => 'references/' + name)]) {
+    const page = read(file)
+    const flat = oneLine(page)
+    for (const m of flat.matchAll(/withdraw --all/g)) {
+      const around = flat.slice(Math.max(0, m.index - 300), m.index + 300)
+      if (file === 'references/project-onboarding.md') {
+        // Both rollback instructions require consent. The third example describes the resulting state.
+        const rollback = oneLine(section(page, '## Decline, stop and rollback'))
+        assert.ok(m.index >= flat.indexOf(rollback) && m.index < flat.indexOf(rollback) + rollback.length)
+        assert.equal(rollback.match(/withdraw --all/g).length, 3)
+        assert.match(around, /only on the (?:user|owner)'s word and only before `completed`|whose portions were all withdrawn/)
+      } else {
+        assert.match(around, /user's word|only when the user/, `${file}: withdraw --all without the user's word: ${around}`)
+      }
     }
   }
 })
 
 test('the reference tells a repeated completion keeps its date', () => {
-  const reference = oneLine(section(read('references/command_list.md'), '### arch_backfill'))
+  const reference = oneLine(toolDetail('model', 'arch_backfill'))
   assert.doesNotMatch(reference, /from `in_progress` only/)
   assert.match(reference, /again on a completed backfill, which keeps its date of completion/)
 })
@@ -375,19 +419,22 @@ test('the changelog runs the full withdrawal with the CLI that has it', () => {
 })
 
 test('the skill reads the backfill line of init as a notice and never declines the backfill', () => {
-  const model = oneLine(modelSection())
+  const model = backfill()
   assert.match(model, /`Backfill: K of M documents submitted`/)
   assert.match(model, /a notice, not a task/)
   assert.match(model, /does not run the backfill/)
   // Filling the model is required: the decline is named only as refused.
   assert.match(model, /Filling the model is required\./)
   assert.match(model, /There is no decline: `arch_backfill\(project, state='declined'\)` is refused with `backfill_required`/)
-  assert.doesNotMatch(model, /Show the offer to the user once|only after the user declines it/)
-  assert.doesNotMatch(model, /Start, complete or decline the backfill/)
+  for (const page of modelPages) {
+    const text = oneLine(read(page))
+    assert.doesNotMatch(text, /Show the offer to the user once|only after the user declines it/, page)
+    assert.doesNotMatch(text, /Start, complete or decline the backfill/, page)
+  }
 })
 
 test("the skill's no_portion debt names the role rule", () => {
-  const debts = section(modelSection(), '### Debts of the model in init')
+  const debts = section(read('references/model-debts.md'), '### Debts of the model in init')
   const row = debts.split('\n').find((line) => line.startsWith('| `no_portion` |'))
   assert.ok(row, 'no row no_portion')
   assert.match(row, /role `structure` or `history`/)
@@ -395,7 +442,7 @@ test("the skill's no_portion debt names the role rule", () => {
 })
 
 test('the skill says a history source gets no whole-scenario finding', () => {
-  const model = oneLine(modelSection())
+  const model = oneLine(section(read('references/scenarios.md'), '### Scenarios'))
   assert.match(model, /A document with the role `history` submits no scenarios, and the reviewer raises no whole-scenario finding for it/)
   assert.match(model, /Submit the portion of a document with the role history again without the field `scenarios`\./)
   // The dismissal of a whole-scenario finding for a missing kind stays as it was.
@@ -428,9 +475,9 @@ test('the overlay resubmits the skeleton only in a project whose model has code 
 
 test('the skill teaches the git facts of the anchor check and what leaves the machine', () => {
   const model = oneLine(modelSection())
-  const check = oneLine(section(modelSection(), '### The anchor check'))
+  const check = oneLine(section(read('references/model-code.md'), '### The anchor check'))
   // The promise the facts broke is gone; the list of what leaves the machine replaces it.
-  assert.doesNotMatch(model, /The code never leaves the machine/)
+  for (const page of modelPages) assert.doesNotMatch(oneLine(read(page)), /The code never leaves the machine/, page)
   for (const what of ['the name of the branch', 'the dates of commits', '`recent_files`', '`changes`',
     '`symbol_files`', 'the paths of the hot directories and of the units', 'the patterns of `arch.ignore`',
     'the numbers of commits and of index nodes']) assert.ok(check.includes(what), `the list lacks ${what}`)
@@ -452,17 +499,18 @@ test('the skill teaches the git facts of the anchor check and what leaves the ma
 })
 
 test('the tool reference describes git_pass of arch_status and activity of the graph and the card', () => {
-  const reference = read('references/command_list.md')
-  assert.match(oneLine(section(reference, '### arch_status')), /`git_pass` \(`checked_at`, `commit`, `branch`, `head_at`, `history_truncated`, `shallow`, `codegraph`, `disabled`/)
-  assert.match(oneLine(section(reference, '### arch_get')), /`activity` \(`last_commit_at`, `commits_90d`, `recent_files`/)
-  assert.match(oneLine(section(reference, '### arch_get')), /`activity_as_of`/)
-  assert.match(oneLine(section(reference, '### arch_entity')), /`activity`/)
+  const status = oneLine(toolDetail('model', 'arch_status'))
+  const get = oneLine(toolDetail('model', 'arch_get'))
+  assert.match(status, /`git_pass` \(`checked_at`, `commit`, `branch`, `head_at`, `history_truncated`, `shallow`, `codegraph`, `disabled`/)
+  assert.match(get, /`activity` \(`last_commit_at`, `commits_90d`, `recent_files`/)
+  assert.match(get, /`activity_as_of`/)
+  assert.match(oneLine(toolDetail('model', 'arch_entity')), /`activity`/)
 })
 
 // ── the model is required; the line goes only to a session with a person ──
 
 test('the skill says the model is required and only a session with a person gets the line', () => {
-  const model = oneLine(modelSection())
+  const model = backfill()
   const required = model.slice(model.indexOf('**Filling the model is required.**'), model.indexOf('**A rollback**'))
   assert.ok(required.length > 0, 'no paragraph on the required model')
   assert.match(required, /documents or decisions but no model, search runs without it and `required` is true/)
@@ -473,22 +521,21 @@ test('the skill says the model is required and only a session with a person gets
   // One backfill session per project: while it runs, nobody else is told to start one.
   assert.match(required, /While the backfill runs, no session gets the line: one session runs the backfill of a project, and another gets the progress line alone and starts no second one/)
   // The search names the projects it searched without a model.
-  const search = oneLine(section(read('SKILL.md'), '### Search through the model'))
+  const search = oneLine(section(read('references/model-search.md'), '### Search through the model'))
   assert.match(search, /`projects_without_model` of the answer names by handle the projects of the search's scope that have documents or decisions but no model/)
 })
 
 test("the parameter questions of init says false drops the warning line", () => {
-  const row = read('references/command_list.md').split('\n').find((line) => line.startsWith('| questions | boolean |'))
+  const row = toolDetail('session', 'init').split('\n').find((line) => line.startsWith('| questions | boolean |'))
   assert.ok(row, 'no row questions')
   assert.match(row, /`instructions` carries no warning that filling the project model is required \(the key `arch\.backfill\.required` stays\)/)
 })
 
 test('the reference says a decline of the backfill is refused and search names the projects without a model', () => {
-  const reference = read('references/command_list.md')
-  const backfill = oneLine(section(reference, '### arch_backfill'))
+  const backfill = oneLine(toolDetail('model', 'arch_backfill'))
   assert.match(backfill, /`declined` is refused in every state with `backfill_required`/)
   assert.doesNotMatch(backfill, /backfill_already_started|only on the user's refusal/)
-  assert.match(oneLine(section(reference, '### search')), /`projects_without_model` — the handles of the projects of the search's scope that hold documents or decisions but no model/)
+  assert.match(oneLine(toolDetail('knowledge', 'search')), /`projects_without_model` — the handles of the projects of the search's scope that hold documents or decisions but no model/)
   assert.match(oneLine(procedure()), /\*\*It is required\.\*\* A project with documents or decisions and no model is searched without the model/)
 })
 

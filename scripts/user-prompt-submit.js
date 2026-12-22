@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // UserPromptSubmit: restore context on first prompt, remind to save every N
 // messages, and surface the project's rotting epic tails — only when their
-// composition changed since this session last saw them, and never on the
-// first prompt, where init prints the same tails itself. Before all of that,
+// composition changed since this session last saw them. With a session id,
+// init prints the tails on restoration. Before all of that,
 // a message that is exactly the consent phrase records the person's consent
 // to grow an epic that has a plan.
 'use strict';
@@ -11,8 +11,9 @@ const fs = require('fs');
 const path = require('path');
 const {
   CONPORT_URL, dataDir, detectProject, parseProject, projectRoute,
-  authHeader, request, readStdin, fingerprintChanged, epicTailsCachePath,
+  authHeader, request, readStdin, writeHookOutput, fingerprintChanged, epicTailsCachePath,
 } = require('./_common.js');
+const { restoreLine, shouldRestoreContext, markSessionRestored } = require('./session-restore.js');
 const { parseConsentPhrase, writeConsent, isHandle, withinBudget } = require('./epic-growth-consent.js');
 const { budgetMs } = require('./hook-time.js');
 
@@ -26,12 +27,6 @@ const TAILS_CACHE_TTL_MS = 10 * 60 * 1000;
 const TAILS_NEGATIVE_CACHE_TTL_MS = 2 * 60 * 1000;
 const TAILS_REQUEST_TIMEOUT_MS = budgetMs(500);
 const CONSENT_LOOKUP_TIMEOUT_MS = budgetMs(3000);
-
-function sessionFlagPath(sessionId) {
-  const dir = path.join(dataDir(), 'session_logs');
-  fs.mkdirSync(dir, { recursive: true });
-  return path.join(dir, `${sessionId}_restored.flag`);
-}
 
 function stateFilePath() {
   const dir = path.join(dataDir(), 'hook_state');
@@ -49,18 +44,6 @@ function loadState() {
 
 function saveState(state) {
   fs.writeFileSync(stateFilePath(), JSON.stringify(state, null, 2));
-}
-
-function shouldRestoreContext(sessionId) {
-  const p = sessionFlagPath(sessionId);
-  if (!fs.existsSync(p)) return true;
-  const ageMs = Date.now() - fs.statSync(p).mtimeMs;
-  return ageMs > 60 * 60 * 1000;  // >1h → treat as new session
-}
-
-function markSessionRestored(sessionId) {
-  const p = sessionFlagPath(sessionId);
-  fs.closeSync(fs.openSync(p, 'w'));
 }
 
 function shouldRemindSave(state) {
@@ -102,10 +85,9 @@ function formatTail(t) {
   return `[TAILS] task-${t.epic_id} ${t.title} — ${note}`;
 }
 
-async function fetchEpicTails(input) {
+async function fetchEpicTails(project) {
   // Cached, time-boxed, silent-failure: the hook must never slow a prompt.
   // The project is the session's, from the settings kept at its start.
-  const project = detectProject(input);
   if (!project) return { lines: [], ok: false };
   // Keyed by project — otherwise a session in another repo is served the
   // first project's tails (its epic ids!) for the rest of the TTL. A task
@@ -234,7 +216,7 @@ async function recordConsent(input) {
 async function main() {
   let input;
   try { input = JSON.parse(await readStdin()); } catch (_) { process.exit(0); }
-  const sessionId = input.session_id || 'unknown';
+  const sessionId = input.session_id;
 
   const messages = [];
   try {
@@ -242,11 +224,9 @@ async function main() {
     if (consentLine) messages.push(consentLine);
   } catch (_) {}
 
+  const project = detectProject(input);
   const restoring = shouldRestoreContext(sessionId);
-  if (restoring) {
-    messages.push('ConPort: run mcp__conport__init() before responding.');
-    markSessionRestored(sessionId);
-  }
+  if (restoring) messages.push(restoreLine(Boolean(project)));
 
   const state = loadState();
   state.messages_since_save = (state.messages_since_save || 0) + 1;
@@ -260,21 +240,21 @@ async function main() {
   }
   saveState(state);
 
-  // On the first prompt init prints these same tails, so the block would be
-  // a duplicate. Its composition is still recorded (tailsChanged runs first),
-  // so the next prompt with the same tails stays quiet too.
-  const tails = await fetchEpicTails(input);
-  if (tails.ok && tailsChanged(sessionId, tails.lines) && !restoring) {
+  // Record the composition even when init will print the tails. Without an
+  // id every prompt asks for init, so suppressing tails would hide all changes.
+  const tails = await fetchEpicTails(project);
+  if (tails.ok && tailsChanged(sessionId || 'unknown', tails.lines) && (!restoring || !sessionId)) {
     messages.push(...tails.lines);
   }
 
   if (messages.length) {
-    process.stdout.write(JSON.stringify({
+    const sent = await writeHookOutput({
       hookSpecificOutput: {
         hookEventName: 'UserPromptSubmit',
         additionalContext: messages.join('\n\n'),
       },
-    }));
+    });
+    if (sent && restoring) markSessionRestored(sessionId);
   }
   process.exit(0);
 }

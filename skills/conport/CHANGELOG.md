@@ -1,5 +1,21 @@
 # conport changelog
 
+## 28.2.0
+
+- Start with the session rules and open the installed topic before acting.
+  Each skill points to the published copy when a local page is missing.
+  The tool index now leads to five smaller references.
+- The public index lists all four skill entry pages first and marks moved
+  topics. Dashboard links open the model backfill procedure directly.
+  Codex update notices link to the installation guide for other agents.
+- Session and prompt hooks remind agents to restore project context after
+  clearing or compaction. The skills also cover clients without hooks and
+  the first onboarding read for CLI sessions.
+- The Superpowers bridge links to import, execution and finish procedures.
+  The roadmap checks every earlier release point before handoff and merge.
+- If you limited `conport-roadmap` to `tasks,milestones`, change its profile
+  to `tasks,milestones,agenda` so it can call `get_agenda`.
+
 ## 28.1.0
 
 - The overlay and commit guard now use a CLI that verifies a spec before

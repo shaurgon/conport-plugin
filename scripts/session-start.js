@@ -14,8 +14,9 @@ const os = require('os');
 const path = require('path');
 const {
   CONPORT_URL, parseProject, sessionSettings, retiredProjectIdNotice, denyListPath, authHeader,
-  request, readStdin, overlaySwitch, overlayNoticeText, startContext,
+  request, readStdin, overlaySwitch, overlayNoticeText, startContext, writeHookOutput,
 } = require('./_common.js');
+const { restoreLine, markSessionRestored } = require('./session-restore.js');
 const { projectLine, rootLine } = require('./project-config.js');
 const { findOldPlaces, oldSettingsLine } = require('./old-settings.js');
 const { budgetMs } = require('./hook-time.js');
@@ -83,6 +84,8 @@ function settingsLines(settings) {
 
 // The sources on which the hook runs again inside a session already told.
 const REENTRY_SOURCES = new Set(['resume', 'clear', 'compact']);
+// Resume keeps the prompt's usual one-hour check. Context loss always restores.
+const RESTORE_SOURCES = new Set(['clear', 'compact']);
 
 // What the session is told, as one JSON document. The settings lines and the
 // overlay notice go to the agent on every source: a compacted context needs
@@ -93,27 +96,25 @@ const REENTRY_SOURCES = new Set(['resume', 'clear', 'compact']);
 // compacted session has been told already. Any other source, none at all or
 // unreadable input still gets them: silence there would hide them for good.
 // Nothing to say prints nothing.
-async function tellSession(input, settings) {
+async function tellSession(input, settings, hasProject) {
   const { project, root, lines } = settingsLines(settings);
   const notice = overlayNotice(settings);
   const user = REENTRY_SOURCES.has(input.source) ? [] : [retiredProjectIdNotice(), project, root, ...lines].filter(Boolean);
-  const agent = startContext({ project, root, lines, notice });
+  const restore = hasProject && RESTORE_SOURCES.has(input.source) ? restoreLine(true) : null;
+  const agent = startContext({ project, root, restore, lines, notice });
   if (!user.length && !agent) return;
-  const out = JSON.stringify({
+  const sent = await writeHookOutput({
     ...(user.length ? { systemMessage: user.join('\n') } : {}),
     ...(agent ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: agent } } : {}),
   });
-  // Wait for the write: on a pipe stdout is asynchronous, and the exit below
-  // would cut it short.
-  await new Promise((resolve) => process.stdout.write(out, resolve));
+  if (sent && restore) markSessionRestored(input.session_id);
 }
 
 async function main() {
   const input = hookInput(await readStdin());
   const settings = sessionSettings(input, { fresh: true });
-  await tellSession(input, settings);
-
   const project = parseProject(settings.project);
+  await tellSession(input, settings, Boolean(project));
   if (!project) process.exit(0);
 
   const target = denyListPath(project);

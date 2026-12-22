@@ -72,6 +72,9 @@ The plugin loads in Claude Code:
   submit (`user-prompt-submit.js`), epic tails at the end of a turn
   (`stop-epic-tails.js`)
 
+Keep each skill's `references/` directory alongside its `SKILL.md`. The plugin
+installs and updates them together.
+
 The connection lists every tool of the server. To have only some groups of
 tools listed, see [tool-profiles.md](./tool-profiles.md).
 
@@ -85,11 +88,13 @@ In the same session:
 
 ## Verify
 
+Choose `init` by name on the connected `conport` server. The plugin may show
+`mcp__plugin_conport_conport__init`. A separate server named `conport` may
+show `mcp__conport__init`. Use the prefix your client shows for both tools.
 Ask Claude in the session:
 
-> Call `mcp__conport__init` with `project_name` from `.conport.json`. If it
-> answers `project_not_found`, call `mcp__conport__create_project` with the
-> same name and repeat `init`.
+> Call `init` with `project_name` from `.conport.json`. If it answers
+> `project_not_found`, call `create_project` with the same name and repeat `init`.
 
 `init` only finds a project, it never creates one, and the agent calls
 `create_project` only on your word — which this request gives it.
