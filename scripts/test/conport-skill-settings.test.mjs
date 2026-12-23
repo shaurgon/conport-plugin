@@ -391,7 +391,7 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
   // No CLI before 0.11.0 reads `.conport.json`: a range below it runs on the
   // variable alone, so after the move a recipe loses its project or writes into
   // the project a stale variable names. The onboarding procedure runs `history`,
-  // which comes with 0.15.0. Project roots need 0.17.0, epic show needs 0.21.0, the similar-document advice of plan import needs 0.22.0 and the starts in Orca need 0.24.0.
+  // which comes with 0.15.0. Project roots need 0.17.0, epic show needs 0.21.0, the similar-document advice of plan import needs 0.22.0, the starts in Orca and the search of the docs by words need 0.24.0 and task branches needs 0.25.0.
   const files = {
     'SKILL.md': '^0.23.0',
     'references/superpowers-overlay.md': '^0.23.0',
@@ -430,6 +430,8 @@ test('every recipe of the skill runs a CLI that reads .conport.json', () => {
         if ((name === 'SKILL.md' || name === 'references/epic.md') && command !== 'epic show') expected = '^0.17.0'
       }
       if (/^orca\b/.test(command)) expected = '^0.24.0'
+      if (command === 'docs --search') expected = '^0.24.0'
+      if (command === 'task branches') expected = '^0.25.0'
       // Document and plan commands send the source hash, and item-history reads
       // knowledge history: both come with 0.23.0.
       const line = body.slice(match.index, body.indexOf('\n', match.index))

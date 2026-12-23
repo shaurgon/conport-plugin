@@ -141,7 +141,7 @@ This works immediately, **no harness restart needed**.
    ```
 
    Browse deep reference any time with `npx -y conport@^0.17.0 docs <topic>` or
-   `npx -y conport@^0.17.0 docs --search <query>`.
+   `npx -y conport@^0.24.0 docs --search <query>`.
 
 3. (Agent-framework runtimes only — Hermes, Pi, and similar multi-agent
    harnesses with persistent agent identity.) The agent-memory line is a

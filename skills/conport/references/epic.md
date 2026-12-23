@@ -27,6 +27,29 @@ that worktree, not in the main checkout.
   task's `resolution` on DONE. Keep the task open and worktree intact on
   conflicts, failures or missing confirmation. Remove the worktree only
   after closure if allowed.
+- **Statuses against branches.** Before closing an epic and before a release run
+  `npx -y conport@^0.25.0 task branches -p P`, in a project of several roots in
+  each root of the epic (`--root <path>` names another one). It compares the
+  local branches `epic-<N>`, `task-<N>`, `fix-<N>` and `bug-<N>` with `main`
+  (else `master`) and with the branch of the epic, beside the status of each
+  task. It only reads: it changes nothing, does not fetch and sends ConPort
+  task numbers alone.
+  Go through every row of **Needs attention** and **Unclear** and look at the
+  branch with `git log --oneline main..<branch>` before you close or release.
+  `Needs attention` is a reason to look, not proof that work is missing: a
+  commit moved with other content or another author time is not recognized.
+  `Unclear` means only the title and time match, or a merge commit is left.
+  **Waiting for a merge** is the usual state of a closed task of an open epic
+  and of a closed epic whose release milestone is open. Each row names the epic
+  and the number of its milestone. Before a release, once the epics of its
+  milestone are in `main`, compare these rows with the make-up of that
+  milestone (`list_milestones`): a row with one of its epics means that epic did
+  not get into the release, so merge it before you release. Rows of other
+  milestones are the usual queue: leave them. **Working copies of closed tasks** counts their uncommitted files: save those before removing a
+  copy. The command does not see deleted branches, other machines or what the
+  local `main` lacks; its first line says how far `main` is from `origin` as
+  last fetched. `--all` adds the other branches, `--json` prints one object.
+  Findings leave the exit code 0.
 - **Release:** Prepare work from a milestone after a release point on a separate branch. Merge it into the main branch only after the version bump of the release before it. If that release has no versioned units, closing its milestone at the release step before pushing the main branch counts as the bump.
   Check every earlier release point in milestone order in each root before handoff to the integrator and again before merging.
   This takes precedence over the small epic exception. After a move, use the

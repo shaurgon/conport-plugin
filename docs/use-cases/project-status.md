@@ -56,6 +56,7 @@ Last 48h
 ## Variants
 
 - "Give me the status of epic #N" → `conport epic show N [--json]` (see below).
+- "Is anything closed but not in main?" → `npx -y conport@^0.25.0 task branches` in the repository: it compares statuses with local git branches and changes nothing.
 - "What is on my plate?" → `list_tasks` with `assignee: "me"`.
 - "What is free to take?" → `list_tasks` with `assignee: "none"`.
 - "What changed since Monday?" → `recent_activity` with a wider window.

@@ -1,5 +1,15 @@
 # conport changelog
 
+## 28.6.0
+
+- `conport task branches` compares the statuses of tasks with the local git
+  branches named after them and shows what needs a look, what is unclear, what
+  waits for a merge, with its epic and milestone, and which working copies belong
+  to closed tasks. It only reads. The skill runs it before closing an epic and
+  before a release, and there checks that no epic of the milestone still waits.
+- The skill searches the docs with `npx -y conport@^0.24.0 docs --search`: an
+  older CLI looks for the whole phrase and misses pages that hold every word.
+
 ## 28.5.0
 
 - Cursor and Codex now use only `plugins.superpowers` for overlay setup.

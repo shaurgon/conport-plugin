@@ -2,7 +2,7 @@
 name: conport
 description: "Use when a repository has .conport.json, a request mentions task-N or asks about a project, you plan tasks, record progress, manage documents or search project information, or project context was compacted, cleared or lost. With MCP, call ConPort init at session start and after context loss. With the CLI alone, read project onboarding first."
 metadata:
-  version: 28.5.0
+  version: 28.6.0
 ---
 
 # ConPort — Start work on a project
@@ -354,6 +354,10 @@ resuming an epic, and its **Release** item before handoff or merge.
 On resume use `npx -y conport@^0.23.0 epic show N -p P` and check unfinished
 dispatches before reissuing work. Read `references/dispatch.md` before a
 dispatch, review or recovery. For Superpowers use the overlay switch of Step 1.
+Before closing an epic and before a release run
+`npx -y conport@^0.25.0 task branches -p P` in each root of the epic and go
+through its `Needs attention` and `Unclear` rows. Before a release no
+`Waiting for a merge` row may name an epic of the milestone being released.
 
 In a terminal of Orca, `npx -y conport@^0.24.0 orca idea|proposal|spec|epic|task`
 starts an agent on a row as the ConPort SDD panel does, and `orca taken` shows
@@ -477,9 +481,9 @@ They do not give access to a disconnected service.
 
 Public index: **https://conport.app/llms.txt**. Resolve its paths from
 https://conport.app. Without web fetch use `conport docs <topic>` online.
-Run `conport docs` for the index, `conport docs --search backfill` to search
-it, or `conport docs projects/skills/conport/references/model-backfill`
-for one page. For a missing tool group follow the connection's profile
+Run `conport docs` for the index,
+`npx -y conport@^0.24.0 docs --search backfill` to search it, or
+`conport docs projects/skills/conport/references/model-backfill` for one page. For a missing tool group follow the connection's profile
 instruction and see the **Tool profiles** row in the Topic table below.
 For a tool's parameters use `references/command_list.md` and open only
 the group containing its section. For a procedure read its topic first,

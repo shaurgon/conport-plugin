@@ -214,8 +214,14 @@ test('every npx conport recipe names the CLI range required by its guide', () =>
   let seen = 0
   for (const name of REWRITTEN) {
     const expected = CLI_022.has(name) || CLI_021.has(name) ? 'npx -y conport@^0.23.0' : 'npx -y conport@^0.17.0'
-    for (const found of text(name).matchAll(/npx(?: -y)? conport(?![\w-])(?:@[^\s`'"]+)?/g)) {
+    const body = text(name)
+    for (const found of body.matchAll(/npx(?: -y)? conport(?![\w-])(?:@[^\s`'"]+)?/g)) {
       seen += 1
+      // The search of the docs by words comes with 0.24.0.
+      if (body.startsWith(' docs --search', found.index + found[0].length)) {
+        if (found[0] !== 'npx -y conport@^0.24.0') wrong.push(`${name}: ${found[0]} docs --search`)
+        continue
+      }
       if (found[0] !== expected) wrong.push(`${name}: ${found[0]}`)
     }
   }
